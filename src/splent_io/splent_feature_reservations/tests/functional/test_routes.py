@@ -186,7 +186,10 @@ def test_cancelling_a_future_booking_and_ending_a_running_one(test_client):
         db.session.commit()
         future_id, running_id = future.id, running.id
     login(test_client, "ada@us.es", "test1234")
-    assert "Terminar ya" in test_client.get("/my-bookings").get_data(as_text=True)
+    mine = test_client.get("/my-bookings").get_data(as_text=True)
+    assert "Terminar ya" in mine
+    # Both buttons ask first, in the page's modal: one click is not enough.
+    assert mine.count('data-confirm="') == 2
     html = test_client.post(
         f"/bookings/{future_id}/cancel", follow_redirects=True
     ).get_data(as_text=True)
@@ -1162,10 +1165,14 @@ def test_an_entry_button_comes_from_another_feature(test_client):
     def row_entry(r):
         return {"url": f"/enter/{r.id}", "label": "Go in"}
 
-    app.jinja_env.globals["row_entry"] = row_entry
+    # The last context processor wins, so this one also beats the row_entry
+    # of a feature that provides it in the product (lab_sessions does).
+    processors = app.template_context_processors[None]
+    processor = lambda: {"row_entry": row_entry}  # noqa: E731
+    processors.append(processor)
     try:
         login(test_client, "ada@us.es", "test1234")
         assert "/enter/" in test_client.get("/my-bookings").get_data(as_text=True)
     finally:
-        app.jinja_env.globals.pop("row_entry", None)
+        processors.remove(processor)
         test_client.get("/logout")
