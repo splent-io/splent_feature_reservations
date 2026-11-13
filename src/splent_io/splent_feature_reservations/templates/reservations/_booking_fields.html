@@ -35,8 +35,12 @@
 .room-line .room-bar { width: 4.5rem; height: .4rem; border-radius: 999px; background: var(--s-subtle, #e9ecef); overflow: hidden; }
 .room-line .room-bar > i { display: block; height: 100%; background: var(--s-primary, #0061eb); }
 .room-line.is-bad { color: var(--bs-danger, #b3261e); }
-.book-where { min-height: 1.5rem; font-weight: 600; }
+/* Where the booking goes, said before the button: a box that catches the
+   eye once there is something to say. */
+.book-where { font-weight: 600; }
+.book-where:not(:empty) { padding: .6rem .85rem; border-radius: var(--s-radius, .5rem); background: var(--s-primary-soft, #eef4ff); border-left: 3px solid var(--s-primary, #0061eb); }
 .book-where.is-bad { color: var(--bs-danger, #b3261e); }
+.book-where.is-bad:not(:empty) { background: #fdecea; border-left-color: #b3261e; }
 </style>
     <div class="mb-4" id="book-when">
     <p class="book-step">{{ _('1 · When') }}</p>

@@ -3,25 +3,25 @@
    row_entry(r), when another feature provides it, returns {url, label} for a
    button that opens what the booking runs (lab_sessions: its session). #}
 <div class="table-responsive">
-<table class="table table-hover align-middle">
+<table class="table table-hover align-middle table-cards">
     <thead class="table-dark">
         <tr>{% if show_owner %}<th>{{ _('Person') }}</th>{% endif %}<th>{{ _('Model') }}</th><th>{{ _('Machine') }}</th><th>{{ _('When') }}</th><th>{{ _('Status') }}</th>{% if actions or again %}<th class="text-end"></th>{% endif %}</tr>
     </thead>
     <tbody>
     {% for r in rows %}
         <tr>
-            {% if show_owner %}<td>{{ r.owner_name }}<br><span class="small text-muted">{{ r.user.email }}</span></td>{% endif %}
-            <td><b>{{ r.model }}</b><br><span class="small text-muted">{{ _('%(gb)s GB of RAM', gb=r.memory_gb) }} · {{ r.mode_label }}</span>{% if r.note %}<br><span class="small">{{ r.note }}</span>{% endif %}</td>
-            <td class="text-nowrap">{{ nodes_label(r.node_list) }}</td>
-            <td class="text-nowrap">{{ pretty(r.start) }}<br>→ {{ pretty(r.end) }} <span class="small text-muted">({{ '%g' % (r.hours|round(1)) }} h)</span></td>
-            <td>
+            {% if show_owner %}<td data-label="{{ _('Person') }}">{{ r.owner_name }}<br><span class="small text-muted">{{ r.user.email }}</span></td>{% endif %}
+            <td data-label="{{ _('Model') }}"><b>{{ r.model }}</b><br><span class="small text-muted">{{ _('%(gb)s GB of RAM', gb=r.memory_gb) }} · {{ r.mode_label }}</span>{% if r.note %}<br><span class="small">{{ r.note }}</span>{% endif %}</td>
+            <td data-label="{{ _('Machine') }}">{{ nodes_label(r.node_list) }}</td>
+            <td data-label="{{ _('When') }}"><span class="text-nowrap">{{ pretty_range(r.start, r.end) }}</span><br><span class="small text-muted">{{ '%g' % (r.hours|round(1)) }} h</span></td>
+            <td data-label="{{ _('Status') }}">
                 {% if r.status == 'pending' %}<span class="badge bg-warning text-dark">{{ r.status_label }}</span>
                 {% elif r.status == 'confirmed' and now is defined and r.start <= now < r.end %}<span class="badge bg-success">{{ _('Running') }}</span>
                 {% elif r.status == 'confirmed' %}<span class="badge bg-primary">{{ r.status_label }}</span>
                 {% else %}<span class="badge bg-secondary">{{ r.status_label }}</span>{% endif %}
             </td>
             {% if actions %}
-            <td class="text-end text-nowrap">
+            <td class="text-end text-nowrap table-cards__actions">
                 <div class="d-inline-flex flex-wrap justify-content-end align-items-center gap-2">
                 {% set enter = row_entry(r) if row_entry is defined else none %}
                 {% if enter %}<a class="btn btn-primary btn-sm" href="{{ enter.url }}">{{ enter.label }}</a>{% endif %}
@@ -44,7 +44,7 @@
                 <form method="POST" action="{{ url_for('reservations.cancel', reservation_id=r.id) }}" class="m-0"
                       data-confirm-tone="danger" data-confirm-title="{{ _('Cancel booking') }}"
                       data-confirm-button="{{ _('End now') if started else _('Cancel booking') }}"
-                      data-confirm="{{ _('The booking on %(where)s will end now and its memory will be free for others.', where=where) if started else _('The booking on %(where)s (%(when)s) will be cancelled.', where=where, when=pretty(r.start) ~ ' → ' ~ pretty(r.end)) }}">
+                      data-confirm="{{ _('The booking on %(where)s will end now and its memory will be free for others.', where=where) if started else _('The booking on %(where)s (%(when)s) will be cancelled.', where=where, when=pretty_range(r.start, r.end)) }}">
                     {{ action_form.csrf_token }}
                     <input type="hidden" name="back" value="{{ request.path }}">
                     <button class="btn btn-outline-danger btn-sm" type="submit">{% if started %}{{ _('End now') }}{% else %}{{ _('Cancel') }}{% endif %}</button>
@@ -54,7 +54,7 @@
             </td>
             {% endif %}
             {% if again and not actions %}
-            <td class="text-end text-nowrap">
+            <td class="text-end text-nowrap table-cards__actions">
                 {% if r.mode == 'code' %}
                 {% set same = url_for('reservations.new', mode='code', code_gb=r.memory_gb, minutes=(r.hours * 60)|round|int, note=r.note or none) %}
                 {% else %}

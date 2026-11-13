@@ -11,16 +11,16 @@
 <h2 class="h5 mb-3">{{ _('Pending') }} <span class="badge bg-secondary">{{ pending|length }}</span></h2>
 {% if pending %}
 <div class="table-responsive mb-5">
-<table class="table table-hover align-middle">
+<table class="table table-hover align-middle table-cards">
     <thead class="table-dark"><tr><th>{{ _('Person') }}</th><th>{{ _('Model') }}</th><th>{{ _('Machine') }}</th><th>{{ _('When') }}</th><th class="text-end">{{ _('Decision') }}</th></tr></thead>
     <tbody>
     {% for r in pending %}
         <tr>
-            <td>{{ r.owner_name }}<br><span class="small text-muted">{{ r.user.email }}</span></td>
-            <td><b>{{ r.model }}</b><br><span class="small text-muted">{{ _('%(gb)s GB of RAM', gb=r.memory_gb) }} · {{ r.mode_label }}</span>{% if r.note %}<br><span class="small">{{ r.note }}</span>{% endif %}</td>
-            <td class="text-nowrap">{{ nodes_label(r.node_list) }}</td>
-            <td class="text-nowrap">{{ pretty(r.start) }}<br>→ {{ pretty(r.end) }} <span class="small text-muted">({{ '%g' % (r.hours|round(1)) }} h)</span></td>
-            <td class="text-end text-nowrap">
+            <td data-label="{{ _('Person') }}">{{ r.owner_name }}<br><span class="small text-muted">{{ r.user.email }}</span></td>
+            <td data-label="{{ _('Model') }}"><b>{{ r.model }}</b><br><span class="small text-muted">{{ _('%(gb)s GB of RAM', gb=r.memory_gb) }} · {{ r.mode_label }}</span>{% if r.note %}<br><span class="small">{{ r.note }}</span>{% endif %}</td>
+            <td data-label="{{ _('Machine') }}">{{ nodes_label(r.node_list) }}</td>
+            <td data-label="{{ _('When') }}"><span class="text-nowrap">{{ pretty_range(r.start, r.end) }}</span><br><span class="small text-muted">{{ '%g' % (r.hours|round(1)) }} h</span></td>
+            <td class="text-end text-nowrap table-cards__actions">
                 <div class="d-inline-flex flex-wrap justify-content-end gap-2">
                 <form method="POST" action="{{ url_for('reservations.admin_approve', reservation_id=r.id) }}" class="m-0">
                     {{ action_form.csrf_token }}<button class="btn btn-success btn-sm" type="submit">{{ _('Approve') }}</button>

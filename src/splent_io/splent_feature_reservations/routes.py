@@ -55,6 +55,7 @@ def _common():
         "nodes": node_names(),
         "node_memory": node_memory_gb(),
         "pretty": timeutil.pretty,
+        "pretty_range": timeutil.pretty_range,
         "nodes_label": nodes_label,
         "action_form": ActionForm(),
         "approval": approval_mode(),

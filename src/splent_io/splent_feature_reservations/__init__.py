@@ -29,6 +29,10 @@ from splent_io.splent_feature_reservations.registry import (  # noqa: F401  (the
 )
 from splent_io.splent_feature_reservations.services import ReservationService
 
+# The product shell's skip link has no catalog of its own; it is kept in
+# this one, which every lab product carries.
+_l("Skip to content")
+
 reservations_bp = create_blueprint(__name__)
 
 

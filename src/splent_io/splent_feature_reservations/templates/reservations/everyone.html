@@ -13,6 +13,12 @@
 {% if upcoming %}
     {% with rows=upcoming, actions=false, show_owner=true %}{% include "reservations/_table.html" %}{% endwith %}
 {% else %}
-    <p class="text-muted">{{ _('None.') }}</p>
+    <div class="empty-state">
+        <p class="empty-state__title">{{ _('Nobody has booked the machines.') }}</p>
+        <p class="empty-state__text">{{ _('All their memory is free: book it now or later.') }}</p>
+        <div class="empty-state__actions">
+            <a class="btn btn-primary btn-sm" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
+        </div>
+    </div>
 {% endif %}
 {% endblock %}

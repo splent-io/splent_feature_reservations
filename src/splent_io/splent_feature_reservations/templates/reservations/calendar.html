@@ -16,7 +16,7 @@
 {% for n in range(1, nodes|length + 1) %}
     {% set s = now_by_node[n] %}
     <section class="cal-machine" aria-label="{{ nodes[n - 1] }}">
-        <h2>{{ nodes[n - 1] }}
+        <h2><span class="cal-name">{{ nodes[n - 1] }}</span>
             {% if not s.bookings %}<span class="badge bg-success">{{ _('Free now') }}</span>
             {% elif s.free <= 0 %}<span class="badge bg-danger">{{ _('Full') }}</span>
             {% else %}<span class="badge bg-warning text-dark">{{ _('Shared') }}</span>{% endif %}
@@ -47,7 +47,7 @@
         <span><i class="l-free"></i>{{ _('Free memory') }}</span>
         <span><i class="l-mine"></i>{{ _('Yours') }}</span>
         {% if approval != 'never' %}<span><i class="l-pending"></i>{{ _('Awaiting approval') }}</span>{% endif %}
-        <span>{{ _('Width = memory it holds') }}</span>
+        <span>{{ _('Wider block = more memory booked') }}</span>
     </div>
 </div>
 
@@ -76,10 +76,10 @@
                      data-id="{{ b.r.id }}" data-start="{{ b.start_field }}" data-end="{{ b.end_field }}"
                      data-gb="{{ b.gb }}" data-nodes="{{ b.r.nodes }}" data-colour="{{ b.colour }}"
                      data-owner="{{ b.r.user.email if b.r.user else b.r.owner_name }}" data-model="{{ b.r.model }}" data-status="{{ b.r.status }}"
-                     data-where="{{ nodes_label(b.r.node_list) }}" data-when="{{ pretty(b.r.start) }} → {{ pretty(b.r.end) }}"
+                     data-where="{{ nodes_label(b.r.node_list) }}" data-when="{{ pretty_range(b.r.start, b.r.end) }}"
                      data-memory="{{ b.r.memory_gb }}" data-note="{{ b.r.note or '' }}"
                      {% if b.edit %}data-edit="1"{% endif %} {% if b.started %}data-started="1"{% endif %} {% if movable %}data-movable="1"{% endif %}
-                     title="{{ b.r.owner_name }} · {{ b.r.model }} · {{ b.gb }} GB · {{ pretty(b.r.start) }} → {{ pretty(b.r.end) }}{% if b.r.status == 'pending' %} ({{ _('pending') }}){% endif %}">
+                     title="{{ b.r.owner_name }} · {{ b.r.model }} · {{ b.gb }} GB · {{ pretty_range(b.r.start, b.r.end) }}{% if b.r.status == 'pending' %} ({{ _('pending') }}){% endif %}">
                     {% if movable %}<i class="cal-grip top" data-grip="top"></i>{% endif %}
                     <b>{{ b.r.owner_name }}</b>
                     <span>{{ b.gb }} GB · {{ b.r.model }}</span>
