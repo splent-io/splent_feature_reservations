@@ -35,10 +35,15 @@ reservations_bp = create_blueprint(__name__)
 def init_feature(app):
     register_service(app, "ReservationService", ReservationService)
     _register_menu()
-    from splent_io.splent_feature_reservations.hooks import extend_prompt, home_hero
+    from splent_io.splent_feature_reservations.hooks import (
+        extend_prompt,
+        home_hero,
+        outside_aside,
+    )
 
     register_template_hook("layout.scripts", extend_prompt, order=500)
     register_template_hook("home.hero", home_hero, order=100)
+    register_template_hook("outside.aside", outside_aside, order=100)
 
 
 def inject_context_vars(app):

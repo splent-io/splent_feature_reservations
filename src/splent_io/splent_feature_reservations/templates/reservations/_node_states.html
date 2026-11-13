@@ -1,0 +1,32 @@
+{# Each machine free or busy right now, as a row of chips; on the home page
+   and beside the login and sign-up forms. Who holds a machine is not said:
+   these pages are public. The public shell has no Bootstrap utilities, so
+   the few rules it needs are here. #}
+<style nonce="{{ csp_nonce() }}">
+.node-states { list-style: none; padding: 0; margin: 1.75rem 0; display: flex; flex-wrap: wrap;
+    justify-content: center; gap: .5rem; }
+.node-states li { display: flex; align-items: center; gap: .6rem; padding: .6rem 1rem;
+    background: #fff; color: #1b2433; border: 1px solid var(--brand-border, #dfe4ec);
+    border-radius: var(--brand-radius, 6px); }
+.node-states .state { font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 3px; }
+.node-states .is-free { background: #e3f4ec; color: #12805c; }
+.node-states .is-busy { background: #fbe5e7; color: #c8323c; }
+.node-states .is-shared { background: #fff4e5; color: #8a4b00; }
+.node-states .until { color: #5d6b82; font-size: .85rem; }
+</style>
+<ul class="node-states"{% if list_id %} id="{{ list_id }}"{% endif %}>
+{% for name, s in nodes %}
+    <li>
+        <b>{{ name }}</b>
+        {% if not s or not s.bookings %}
+        <span class="state is-free">{{ _('Free now') }}</span>
+        {% elif s.free <= 0 %}
+        <span class="state is-busy">{{ _('Full') }}</span>
+        <span class="until">{{ _('until %(time)s', time=pretty(s.bookings[0].end)) }}</span>
+        {% else %}
+        <span class="state is-shared">{{ _('In use') }}</span>
+        <span class="until">{{ _('%(free)s of %(total)s GB free', free=s.free, total=s.total) }}</span>
+        {% endif %}
+    </li>
+{% endfor %}
+</ul>

@@ -97,3 +97,17 @@ def test_a_machine_with_no_memory_left_is_full_until_the_first_end(test_app):
     assert html.count("Lleno") == 1 and html.count("Libre ahora") == 1
     assert "hasta" in html and "En uso" not in html
     assert html.index("Spark 1") < html.index("Lleno") < html.index("Spark 2")
+
+
+def test_someone_outside_can_also_ask_for_an_account(test_app):
+    html = _hero(test_app)
+    assert "/signup/" in html
+    assert "Reserva por horas" in html
+
+
+def test_the_login_and_signup_column_says_what_the_site_is(test_app):
+    with test_app.test_request_context("/login"):
+        drawn = "".join(str(cb()) for cb in get_template_hooks("outside.aside"))
+    assert "Dos NVIDIA DGX Spark" in drawn
+    assert "Spark 1" in drawn and "Spark 2" in drawn
+    assert 'id="home-nodes"' not in drawn

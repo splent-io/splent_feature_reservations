@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-13 21:20+0000\n"
+"POT-Creation-Date: 2026-11-13 22:09+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,14 +17,14 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/splent_io/splent_feature_reservations/__init__.py:55
+#: src/splent_io/splent_feature_reservations/__init__.py:60
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:9
 msgid "Calendar"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:64
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:36
+#: src/splent_io/splent_feature_reservations/__init__.py:69
+#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:10
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:12
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:115
 #: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:11
@@ -35,20 +35,20 @@ msgstr ""
 msgid "Book"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:73
+#: src/splent_io/splent_feature_reservations/__init__.py:78
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:13
 #: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:8
 msgid "My bookings"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:82
+#: src/splent_io/splent_feature_reservations/__init__.py:87
 #: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:8
 msgid "Everyone's bookings"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:91
+#: src/splent_io/splent_feature_reservations/__init__.py:96
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:7
 msgid "Bookings"
@@ -487,38 +487,84 @@ msgstr ""
 msgid "No, thanks"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:23
+#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:6
+msgid ""
+"Book a model to chat with or call through its API, or the GPU with "
+"JupyterLab, by the hour."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:11
+#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:19
+msgid "See the calendar"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:13
+msgid "Log in"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:14
+msgid "Request access"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:14
+msgid "Sign up"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_node_states.html:22
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:20
 msgid "Free now"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:25
+#: src/splent_io/splent_feature_reservations/templates/reservations/_node_states.html:24
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:21
 msgid "Full"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:26
+#: src/splent_io/splent_feature_reservations/templates/reservations/_node_states.html:25
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:30
 #, python-format
 msgid "until %(time)s"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:28
+#: src/splent_io/splent_feature_reservations/templates/reservations/_node_states.html:27
 msgid "In use"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:29
+#: src/splent_io/splent_feature_reservations/templates/reservations/_node_states.html:28
 #, python-format
 msgid "%(free)s of %(total)s GB free"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:37
-#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:19
-msgid "See the calendar"
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:3
+msgid "Two NVIDIA DGX Spark"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:39
-msgid "Log in"
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:4
+msgid "AI compute for the lab, by the hour"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:6
+msgid "A model of your own."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:6
+msgid "Chat with it in the browser or call it from your code through its API."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:7
+msgid "The GPU with JupyterLab."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:7
+msgid "Notebooks and a terminal on the machine, with your storage at hand."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:8
+msgid "Your work stays."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_pitch.html:8
+msgid "When a booking ends its files are kept, and you can carry on later."
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:8

@@ -1,0 +1,10 @@
+{# Beside the login and sign-up forms: what the site is, for someone who
+   has not got in yet. #}
+<p class="pitch-eyebrow">{{ _('Two NVIDIA DGX Spark') }}</p>
+<h2 class="pitch-title">{{ _('AI compute for the lab, by the hour') }}</h2>
+<ul class="pitch-points">
+    <li><b>{{ _('A model of your own.') }}</b> {{ _('Chat with it in the browser or call it from your code through its API.') }}</li>
+    <li><b>{{ _('The GPU with JupyterLab.') }}</b> {{ _('Notebooks and a terminal on the machine, with your storage at hand.') }}</li>
+    <li><b>{{ _('Your work stays.') }}</b> {{ _('When a booking ends its files are kept, and you can carry on later.') }}</li>
+</ul>
+{% set list_id = none %}{% include 'reservations/_node_states.html' %}

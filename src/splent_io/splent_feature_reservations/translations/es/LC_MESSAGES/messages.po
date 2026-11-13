@@ -791,3 +791,36 @@ msgid ""
 msgstr ""
 "Cada modelo se descarga cuando empieza la reserva, lo que la primera vez "
 "tarda unos minutos."
+
+msgid "Book a model to chat with or call through its API, or the GPU with JupyterLab, by the hour."
+msgstr "Reserva por horas un modelo para chatear o usarlo por API, o la GPU con JupyterLab."
+
+msgid "Request access"
+msgstr "Solicitar acceso"
+
+msgid "Sign up"
+msgstr "Registrarse"
+
+msgid "Two NVIDIA DGX Spark"
+msgstr "Dos NVIDIA DGX Spark"
+
+msgid "AI compute for the lab, by the hour"
+msgstr "Cómputo de IA para el laboratorio, por horas"
+
+msgid "A model of your own."
+msgstr "Un modelo para ti."
+
+msgid "Chat with it in the browser or call it from your code through its API."
+msgstr "Chatea con él en el navegador o llámalo desde tu código por su API."
+
+msgid "The GPU with JupyterLab."
+msgstr "La GPU con JupyterLab."
+
+msgid "Notebooks and a terminal on the machine, with your storage at hand."
+msgstr "Cuadernos y terminal en la máquina, con tu almacenamiento a mano."
+
+msgid "Your work stays."
+msgstr "Tu trabajo se queda."
+
+msgid "When a booking ends its files are kept, and you can carry on later."
+msgstr "Cuando acaba una reserva sus archivos se guardan y puedes seguir después."

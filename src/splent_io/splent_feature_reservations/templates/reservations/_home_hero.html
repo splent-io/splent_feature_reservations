@@ -1,42 +1,17 @@
-{# The home page's hero: what each machine is doing now and one way in. The
-   public shell has no Bootstrap utilities, so the few rules it needs are here. #}
-<style nonce="{{ csp_nonce() }}">
-#home-nodes { list-style: none; padding: 0; margin: 1.75rem 0; display: flex; flex-wrap: wrap;
-    justify-content: center; gap: .5rem; }
-#home-nodes li { display: flex; align-items: center; gap: .6rem; padding: .6rem 1rem;
-    background: #fff; border: 1px solid var(--brand-border, #dfe4ec);
-    border-radius: var(--brand-radius, 6px); }
-#home-nodes .state { font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 3px; }
-#home-nodes .is-free { background: #e3f4ec; color: #12805c; }
-#home-nodes .is-busy { background: #fbe5e7; color: #c8323c; }
-#home-nodes .is-shared { background: #fff4e5; color: #8a4b00; }
-#home-nodes .until { color: var(--brand-muted, #5d6b82); font-size: .85rem; }
-</style>
+{# The home page's hero: what the site is for, what each machine is doing
+   now and the ways in. #}
 <section class="block block-hero hero--home">
     <div class="container">
         <h1 class="hero-title">{{ site.name if site is defined else config.SITE_NAME }}</h1>
-        <ul id="home-nodes">
-        {% for name, s in nodes %}
-            <li>
-                <b>{{ name }}</b>
-                {% if not s or not s.bookings %}
-                <span class="state is-free">{{ _('Free now') }}</span>
-                {% elif s.free <= 0 %}
-                <span class="state is-busy">{{ _('Full') }}</span>
-                <span class="until">{{ _('until %(time)s', time=pretty(s.bookings[0].end)) }}</span>
-                {% else %}
-                <span class="state is-shared">{{ _('In use') }}</span>
-                <span class="until">{{ _('%(free)s of %(total)s GB free', free=s.free, total=s.total) }}</span>
-                {% endif %}
-            </li>
-        {% endfor %}
-        </ul>
+        <p class="hero-subtitle">{{ _('Book a model to chat with or call through its API, or the GPU with JupyterLab, by the hour.') }}</p>
+        {% set list_id = 'home-nodes' %}{% include 'reservations/_node_states.html' %}
         <p class="hero-actions">
         {% if current_user.is_authenticated %}
             <a class="btn btn-primary" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
             <a class="btn btn-ghost" href="{{ url_for('reservations.calendar') }}">{{ _('See the calendar') }}</a>
         {% else %}
             <a class="btn btn-primary" href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a>
+            {% if signup_url %}<a class="btn btn-ghost" href="{{ signup_url }}">{{ _('Request access') if config.SIGNUP_BY_REQUEST else _('Sign up') }}</a>{% endif %}
         {% endif %}
         </p>
     </div>
