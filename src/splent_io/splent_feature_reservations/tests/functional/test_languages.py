@@ -134,7 +134,7 @@ def test_my_bookings_in_spanish(test_client):
 
 def test_the_rules_in_english(in_english):
     html = in_english.get("/rules").get_data(as_text=True)
-    assert "One hour at least, on the hour or half past, up to 30 days ahead." in html
+    assert "Half an hour at least, on the hour or half past, up to 30 days ahead." in html
     assert "2 bookings at a time at most." in html
     assert "Mínimo 1 h" not in html
 

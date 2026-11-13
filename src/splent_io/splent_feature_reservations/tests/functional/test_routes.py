@@ -1176,3 +1176,14 @@ def test_an_entry_button_comes_from_another_feature(test_client):
     finally:
         processors.remove(processor)
         test_client.get("/logout")
+
+
+def test_the_form_offers_to_start_now_for_a_while(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/book").get_data(as_text=True)
+    assert 'id="quick-times"' in html and "Empezar ya" in html
+    for minutes, label in ((30, "30 min"), (60, "1 h"), (120, "2 h")):
+        assert f'data-minutes="{minutes}"' in html and f">{label}</button>" in html
+    # The calendar's panel picks the times on the grid: no buttons there.
+    assert 'id="quick-times"' not in test_client.get("/calendar").get_data(as_text=True)

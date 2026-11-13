@@ -6,7 +6,7 @@
 <div class="col-lg-8">
 <h1 class="h2 mb-3"><b>{{ _('Rules') }}</b></h1>
 <ul>
-    <li>{{ _('One hour at least, on the hour or half past, up to %(num)s days ahead.', num=horizon) }}</li>
+    <li>{{ _('Half an hour at least, on the hour or half past, up to %(num)s days ahead.', num=horizon) }}</li>
     <li>{{ _('%(num)s bookings at a time at most.', num=max_active) }}</li>
     {% if approval == 'long' %}<li>{{ _('Over %(hours)s h or every machine: an administrator approves them.', hours=max_auto) }}</li>
     {% elif approval == 'always' %}<li>{{ _('An administrator approves them.') }}</li>{% endif %}

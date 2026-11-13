@@ -38,6 +38,7 @@ from splent_io.splent_feature_reservations.models import (
 )
 from splent_io.splent_feature_reservations.services import (
     EXTEND_STEPS,
+    QUICK_STEPS,
     approval_mode,
     code_sizes,
     is_admin,
@@ -222,7 +223,15 @@ def _form_context(form) -> dict:
 
 
 def _form_page(form):
-    return render_template("reservations/new.html", **_form_context(form), **_common())
+    # The wall clock with its seconds, so the «starting now» buttons can count
+    # from the server's time and not the visitor's.
+    return render_template(
+        "reservations/new.html",
+        **_form_context(form),
+        quick_steps=QUICK_STEPS,
+        clock_now=timeutil.to_local(timeutil.now()).strftime("%Y-%m-%dT%H:%M:%S"),
+        **_common(),
+    )
 
 
 @reservations_bp.route("/bookings/<int:reservation_id>/reschedule", methods=["POST"])

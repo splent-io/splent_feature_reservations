@@ -523,8 +523,7 @@
         if (op.kind === 'new') {
             var s = slotIn(op.lane, y);
             var a = Math.min(op.from, s), b = Math.max(op.from, s) + 1;
-            if (b - a < 2) b = Math.min(SLOTS, a + 2);
-            while (a < b - 2 && isPast(op.lane.dataset.day, a)) a++;
+            while (a < b - 1 && isPast(op.lane.dataset.day, a)) a++;
             draft.start = field(op.lane.dataset.day, a);
             draft.end = field(op.lane.dataset.day, b);
             drawDraft();
@@ -534,12 +533,12 @@
             var da = split(draft.start), db = split(draft.end);
             var s2 = slotIn(op.lane, y);
             if (op.kind === 'draft-top') {
-                var limit = db.day === da.day ? db.slot - 2 : SLOTS - 1;
+                var limit = db.day === da.day ? db.slot - 1 : SLOTS - 1;
                 s2 = Math.min(s2, limit);
                 while (isPast(da.day, s2) && s2 < limit) s2++;
                 draft.start = field(da.day, s2);
             } else {
-                draft.end = field(da.day, Math.max(s2 + 1, da.slot + 2));
+                draft.end = field(da.day, Math.max(s2 + 1, da.slot + 1));
             }
             startField.value = draft.start;
             endField.value = draft.end;
@@ -558,13 +557,13 @@
             start = field(target.dataset.day, first);
             end = field(target.dataset.day, first + length);
         } else if (op.kind === 'top') {
-            var lim = sb.day === sa.day ? sb.slot - 2 : SLOTS - 1;
+            var lim = sb.day === sa.day ? sb.slot - 1 : SLOTS - 1;
             var t2 = Math.min(slotIn(op.lane, y), lim);
             while (isPast(op.lane.dataset.day, t2) && t2 < lim) t2++;
             start = field(op.lane.dataset.day, t2);
         } else {
             var e2 = slotIn(op.lane, y) + 1;
-            var lowest = op.lane.dataset.day === sa.day ? sa.slot + 2 : 1;
+            var lowest = op.lane.dataset.day === sa.day ? sa.slot + 1 : 1;
             if (b0.started) {
                 var n = split(data.now);
                 if (n.day === op.lane.dataset.day) lowest = Math.max(lowest, n.slot + 1);

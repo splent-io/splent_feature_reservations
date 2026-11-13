@@ -241,8 +241,8 @@ msgid "The end has to be after the start."
 msgstr "El final tiene que ser posterior al inicio."
 
 #: src/splent_io/splent_feature_reservations/services.py:167
-msgid "A booking is one hour at least."
-msgstr "La reserva mínima es de una hora."
+msgid "A booking is half an hour at least."
+msgstr "La reserva mínima es de media hora."
 
 #: src/splent_io/splent_feature_reservations/services.py:169
 msgid "The start has already passed."
@@ -730,8 +730,8 @@ msgstr "Quién está usando las máquinas ahora y quién las ha reservado despu�
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:9
 #, python-format
-msgid "One hour at least, on the hour or half past, up to %(num)s days ahead."
-msgstr "Mínimo 1 h, en punto o y media, hasta %(num)s días por delante."
+msgid "Half an hour at least, on the hour or half past, up to %(num)s days ahead."
+msgstr "Mínimo media hora, en punto o y media, hasta %(num)s días por delante."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:10
 #, python-format
@@ -765,3 +765,7 @@ msgstr "Próximas y en curso"
 msgid "Earlier"
 msgstr "Anteriores"
 
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html
+msgid "Starting now"
+msgstr "Empezar ya"

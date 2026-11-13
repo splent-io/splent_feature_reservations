@@ -30,12 +30,17 @@ from splent_io.splent_feature_reservations.repositories import ReservationReposi
 
 #: People get one of these colours in the calendar, by account number.
 COLOURS = 8
-MIN_LENGTH = timedelta(hours=1)
-#: A start this far in the past still counts as "now".
-GRACE = timedelta(minutes=10)
+#: Half an hour, so that trying a model out does not take a whole hour.
+MIN_LENGTH = timedelta(minutes=30)
+#: The half hour under way still counts as "now": a booking can start at its
+#: beginning, as the calendar offers and the «starting now» buttons do.
+GRACE = timedelta(minutes=30)
 #: What «Alargar» offers, in minutes, like a padel court: more of the same
 #: slot if nobody has the next one.
 EXTEND_STEPS = (30, 60, 120)
+#: The form's «starting now» buttons, in minutes: for those who only want to
+#: try it a while.
+QUICK_STEPS = (30, 60, 120)
 
 
 def approval_mode() -> str:
@@ -164,8 +169,8 @@ def _time_errors(start, end, admin, t) -> list[str]:
     if end <= start:
         errors.append(_("The end has to be after the start."))
     elif end - start < MIN_LENGTH:
-        errors.append(_("A booking is one hour at least."))
-    if start < t - GRACE:
+        errors.append(_("A booking is half an hour at least."))
+    if start <= t - GRACE:
         errors.append(_("The start has already passed."))
     if not admin and start > t + timedelta(days=horizon):
         errors.append(

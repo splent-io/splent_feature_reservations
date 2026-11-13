@@ -91,6 +91,16 @@
         <div class="form-text">{{ _('The machine is shared: others can use the memory you do not book, and the GPU is shared in time. Take the whole machine to have it to yourself.') }}</div>
     </fieldset>
 
+    {% if quick_steps is defined %}
+    {# For those who only want to try it a while: from the half hour under
+       way until at least that much later. #}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="quick-times" data-now="{{ clock_now }}">
+        <span class="fw-semibold me-1">{{ _('Starting now') }}</span>
+        {% for minutes in quick_steps %}
+        <button class="btn btn-sm btn-outline-primary" type="button" data-minutes="{{ minutes }}" aria-pressed="false">{{ reservations_step_label(minutes) }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
     <div class="row g-3 mb-3">
         <div class="col-sm-6">
             {{ form.start.label(class="form-label fw-semibold") }}
@@ -164,5 +174,41 @@
     sync();
     document.addEventListener('DOMContentLoaded', sync);
     document.addEventListener('reservations:form-sync', sync);
+
+    // «Starting now»: the server's wall clock, kept running from the moment
+    // the page came, as UTC so that the visitor's time zone never enters.
+    var quick = document.getElementById('quick-times');
+    if (quick) {
+        var HALF = 30 * 60000;
+        var lag = Date.parse(quick.dataset.now + 'Z') - Date.now();
+        var start = document.getElementById('start'), end = document.getElementById('end');
+        var buttons = quick.querySelectorAll('button[data-minutes]');
+        var field = function (ms) { return new Date(ms).toISOString().slice(0, 16); };
+        var press = function (on) {
+            buttons.forEach(function (b) {
+                var pressed = b === on;
+                b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+                b.classList.toggle('btn-primary', pressed);
+                b.classList.toggle('btn-outline-primary', !pressed);
+            });
+        };
+        var setting = false;
+        buttons.forEach(function (b) {
+            b.addEventListener('click', function () {
+                var now = Date.now() + lag;
+                setting = true;
+                start.value = field(Math.floor(now / HALF) * HALF);
+                end.value = field(Math.ceil((now + b.dataset.minutes * 60000) / HALF) * HALF);
+                [start, end].forEach(function (i) { i.dispatchEvent(new Event('change', {bubbles: true})); });
+                setting = false;
+                press(b);
+            });
+        });
+        [start, end].forEach(function (i) {
+            ['input', 'change'].forEach(function (kind) {
+                i.addEventListener(kind, function () { if (!setting) press(null); });
+            });
+        });
+    }
 })();
 </script>

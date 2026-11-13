@@ -86,8 +86,12 @@ def test_exactly_one_hour_is_enough(app):
     assert ok(book(user(), at(17, 10), at(17, 11))).hours == 1
 
 
-def test_half_an_hour_is_too_short(app):
-    refused(book(user(), at(17, 10), at(17, 10, 30)), "mínima")
+def test_half_an_hour_is_enough_to_try_it(app):
+    assert ok(book(user(), at(17, 10), at(17, 10, 30))).hours == 0.5
+
+
+def test_less_than_half_an_hour_is_too_short(app):
+    refused(book(user(), at(17, 10), at(17, 10, 15)), "mínima")
 
 
 def test_the_end_must_follow_the_start(app):
@@ -105,6 +109,11 @@ def test_only_on_the_hour_or_half_past(app, minute):
 
 def test_starting_now_is_allowed_with_a_little_grace(app):
     ok(book(user(), at(16, 9), at(16, 11)))  # started 5 minutes ago
+
+
+def test_the_half_hour_under_way_still_counts_as_now(app, monkeypatch):
+    monkeypatch.setattr(timeutil, "now", lambda: NOW + timedelta(minutes=24))
+    ok(book(user(), at(16, 9), at(16, 9, 30)))  # 29 minutes in, one left
 
 
 def test_a_start_well_in_the_past_is_refused(app):
@@ -894,7 +903,7 @@ def test_a_move_to_where_nothing_fits_is_refused_and_nothing_changes(app):
     "start, end, text",
     [
         (lambda: at(17, 12), lambda: at(17, 10), "posterior"),
-        (lambda: at(17, 10), lambda: at(17, 10, 30), "mínima"),
+        (lambda: at(17, 10), lambda: at(17, 10, 15), "mínima"),
         (lambda: at(17, 10, 15), lambda: at(17, 12), "en punto"),
         (lambda: at(16, 8), lambda: at(16, 10), "ya ha pasado"),
         (lambda: at(16, 9, 30, month=12), lambda: at(16, 11, month=12), "30 días"),
