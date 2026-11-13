@@ -1146,7 +1146,9 @@ def test_the_calendar_says_whose_booking_it_is(test_client):
     _make_user(test_client, "ada@us.es")
     _future(test_client, eve)
     login(test_client, "ada@us.es", "test1234")
-    html = test_client.get("/calendar?week=" + _utc_naive(timedelta(days=1)).date().isoformat()).get_data(as_text=True)
+    html = test_client.get(
+        "/calendar?week=" + _utc_naive(timedelta(days=1)).date().isoformat()
+    ).get_data(as_text=True)
     assert 'data-owner="eve@us.es"' in html
     test_client.get("/logout")
 
