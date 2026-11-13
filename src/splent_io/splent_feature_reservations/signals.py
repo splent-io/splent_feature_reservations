@@ -1,19 +1,14 @@
-"""
-Signals for splent_feature_reservations.
+"""Bookings go with the account they belong to."""
 
-Use ``define_signal`` to declare signals this feature emits.
-Use ``connect_signal`` to listen to signals from other features.
+from splent_framework.signals.signal_utils import connect_signal
 
-Examples::
+from splent_io.splent_feature_reservations.models import Reservation
 
-    # Define a signal (this feature emits it):
-    from splent_framework.signals.signal_utils import define_signal
-    item_created = define_signal("item-created", "splent_feature_reservations")
 
-    # Connect to a signal from another feature:
-    from splent_framework.signals.signal_utils import connect_signal
-
-    @connect_signal("user-registered", "splent_feature_reservations")
-    def on_user_registered(sender, user, **kwargs):
-        pass
-"""
+@connect_signal("user-deleting", "splent_feature_reservations")
+def on_user_deleting(sender, user, session, **kwargs):
+    with session.no_autoflush:
+        for r in session.query(Reservation).filter_by(user_id=user.id).all():
+            session.delete(r)
+        for r in session.query(Reservation).filter_by(decided_by_id=user.id).all():
+            r.decided_by_id = None

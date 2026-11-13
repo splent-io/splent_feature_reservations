@@ -10,7 +10,7 @@ class SplentFeatureReservationsBehavior(TaskSet):
     def index(self):
         # 200 when the route is public, 302 when it requires login.
         with self.client.get(
-            "/reservations", allow_redirects=False, catch_response=True
+            "/calendar", allow_redirects=False, catch_response=True
         ) as response:
             if response.status_code in (200, 302):
                 response.success()

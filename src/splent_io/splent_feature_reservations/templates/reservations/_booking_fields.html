@@ -1,0 +1,168 @@
+{# The booking fields, on the form page and in the calendar's panel: the
+   kind of booking, the model or the notebook's memory, the times and a note.
+   The page puts the <form>, its CSRF token and the button (#book-submit)
+   around them. #}
+<style nonce="{{ csp_nonce() }}">
+.res-mode { cursor: pointer; }
+.res-mode:has(input:checked) { border-color: var(--s-primary) !important; background: var(--s-primary-soft); }
+/* The model list: one row per model, the name first and what it needs on
+   the right, so a long Hugging Face id never squeezes the rest. */
+.models { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-border, #dee2e6); border-radius: var(--s-radius, .5rem); overflow: hidden; background: var(--s-surface, #fff); }
+.models > li + li { border-top: 1px solid var(--s-border, #dee2e6); }
+.models label { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; margin: 0; cursor: pointer; }
+.models label:hover { background: var(--s-hover, rgba(0, 0, 0, .025)); }
+.models li:has(input:checked) { background: var(--s-primary-soft, #eef4ff); box-shadow: inset 3px 0 0 var(--s-primary, #0061eb); }
+.models input[type="radio"] { flex: none; margin: 0; accent-color: var(--s-primary, #0061eb); width: 1rem; height: 1rem; }
+.models .who { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
+.models .name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.models .org { display: block; font-size: .8rem; color: var(--s-muted, #6c757d); }
+.models .needs { flex: none; display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+.models .tag { font-size: .75rem; font-weight: 500; padding: .15rem .5rem; border-radius: 999px; background: var(--s-subtle, #f1f3f5); color: var(--s-text, #212529); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.models .tag.is-cached { background: #e6f4ea; color: #1e6b34; }
+.models .tag.is-many { background: #fff4e5; color: #8a4b00; }
+.models .other-field { padding: 0 1rem .8rem 2.75rem; }
+</style>
+    <div class="mb-3">
+        <div class="form-label fw-semibold">{{ form.mode.label.text }}</div>
+        <div class="row g-2">
+        {% for choice in form.mode %}
+        <div class="col-sm-6">
+            <label class="res-mode d-block h-100 border rounded p-3" for="{{ choice.id }}">
+                {{ choice(class="form-check-input me-1") }} <b>{{ choice.label.text }}</b>
+                <span class="d-block small text-muted mt-1">{{ mode_hints[choice.data] }}</span>
+            </label>
+        </div>
+        {% endfor %}
+        </div>
+    </div>
+
+    <fieldset class="mb-3" id="for-model">
+        {% if suggestions %}
+        <div class="form-label fw-semibold" id="model-label">{{ _('Model') }}</div>
+        {% set picked = form.model_pick.data or suggestions[0][0] %}
+        <ul class="models" role="radiogroup" aria-labelledby="model-label" id="model_pick">
+            {% for name, gb in suggestions %}
+            {% set n = ((gb + node_memory - 1) // node_memory) %}
+            {% set org, _sep, short = name.rpartition('/') %}
+            <li>
+                <label>
+                    <input type="radio" name="model_pick" value="{{ name }}"{% if picked == name %} checked{% endif %}>
+                    <span class="who"><span class="name">{{ short }}</span>{% if org %}<span class="org">{{ org }}</span>{% endif %}</span>
+                    <span class="needs">
+                        <span class="tag">{{ _('%(gb)s GB of RAM', gb=gb) }}</span>
+                        {% if n > 1 %}<span class="tag is-many">{{ _('%(num)s machines', num=n) }}</span>{% endif %}
+                        {% if name|lower in cached %}<span class="tag is-cached">{{ _('cached') }}</span>{% endif %}
+                    </span>
+                </label>
+            </li>
+            {% endfor %}
+            <li>
+                <label>
+                    <input type="radio" name="model_pick" value="{{ other }}"{% if picked == other %} checked{% endif %}>
+                    <span class="who"><span class="name">{{ _('Another from Hugging Face…') }}</span></span>
+                </label>
+                <div id="model-other" class="other-field">{{ form.model(class="form-control", **{"aria-label": form.model.label.text}) }}</div>
+            </li>
+        </ul>
+        {% else %}
+        <div id="model-other">
+            {{ form.model.label(class="form-label fw-semibold") }}
+            {{ form.model(class="form-control") }}
+        </div>
+        {% endif %}
+        {% if not resolves %}
+        <div class="mt-2">
+            {{ form.memory_gb.label(class="form-label fw-semibold") }}
+            {{ form.memory_gb(class="form-control", style="max-width: 10rem") }}
+        </div>
+        {% endif %}
+        <div class="form-text" id="model-check" aria-live="polite"></div>
+        {{ render_template_hooks("reservations.form.model") }}
+    </fieldset>
+
+    <fieldset class="mb-3" id="for-code">
+        <div class="form-label fw-semibold" id="code-gb-label">{{ _('Memory for your notebook') }}</div>
+        <div class="btn-group flex-wrap" role="radiogroup" aria-labelledby="code-gb-label">
+        {% for gb in code_sizes %}
+            <input class="btn-check" type="radio" name="code_gb" id="code-gb-{{ gb }}" value="{{ gb }}"{% if form.code_gb.data == gb|string %} checked{% endif %}>
+            <label class="btn btn-outline-primary" for="code-gb-{{ gb }}">{% if loop.last %}{{ _('Whole machine (%(gb)s GB)', gb=gb) }}{% else %}{{ gb }} GB{% endif %}</label>
+        {% endfor %}
+        </div>
+        <div class="form-text">{{ _('The machine is shared: others can use the memory you do not book, and the GPU is shared in time. Take the whole machine to have it to yourself.') }}</div>
+    </fieldset>
+
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+            {{ form.start.label(class="form-label fw-semibold") }}
+            {{ form.start(class="form-control") }}
+        </div>
+        <div class="col-sm-6">
+            {{ form.end.label(class="form-label fw-semibold") }}
+            {{ form.end(class="form-control") }}
+        </div>
+    </div>
+
+    <div class="mb-3">
+        {{ form.note.label(class="form-label fw-semibold") }}
+        {{ form.note(class="form-control") }}
+    </div>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+    var forModel = document.getElementById('for-model');
+    var forCode = document.getElementById('for-code');
+    var other = document.getElementById('model-other');
+    var OTHER = '{{ other }}';
+    function picked() {
+        var r = document.querySelector('input[name="model_pick"]:checked');
+        return r ? r.value : null;
+    }
+    function show(el, on) {
+        if (!el) return;
+        el.hidden = !on;
+        el.querySelectorAll('input, select').forEach(function (i) { i.disabled = !on; });
+    }
+    // A model typed by hand has to be checked (it exists on Hugging Face and
+    // fits) before the form can be sent: the checker of a feature that
+    // resolves models says so with a reservations:model-check event. The
+    // service checks it again on the server; this only spares a useless
+    // round trip.
+    var GATE = {{ 'true' if resolves else 'false' }};
+    var typed = document.getElementById('model');
+    var last = {model: null, ok: null};
+    function gate() {
+        // The page puts the button after these fields.
+        var button = document.getElementById('book-submit');
+        if (!button) return;
+        var checked = document.querySelector('input[name="mode"]:checked');
+        var code = checked && checked.value === 'code';
+        var p = picked();
+        var byHand = !code && (p === null || p === OTHER);
+        var name = typed ? typed.value.trim() : '';
+        var ok = !GATE || !byHand || (name !== '' && last.model === name && last.ok === true);
+        button.disabled = !ok;
+    }
+    document.addEventListener('reservations:model-check', function (e) {
+        last = e.detail || {model: null, ok: null};
+        gate();
+    });
+    function sync() {
+        var checked = document.querySelector('input[name="mode"]:checked');
+        var code = checked && checked.value === 'code';
+        show(forModel, !code);
+        show(forCode, code);
+        if (!code && picked() !== null) show(other, picked() === OTHER);
+        gate();
+    }
+    if (typed) typed.addEventListener('input', gate);
+    document.querySelectorAll('input[name="mode"]').forEach(function (r) { r.addEventListener('change', sync); });
+    document.querySelectorAll('input[name="model_pick"]').forEach(function (r) {
+        r.addEventListener('change', function () {
+            sync();
+            if (r.value === OTHER) document.getElementById('model').focus();
+        });
+    });
+    sync();
+    document.addEventListener('DOMContentLoaded', sync);
+    document.addEventListener('reservations:form-sync', sync);
+})();
+</script>

@@ -1,7 +1,661 @@
-from splent_io.splent_feature_reservations.repositories import ReservationsRepository
+"""The booking rules, the week calendar and the administrators' decisions."""
+
+import math
+from datetime import date, datetime, timedelta
+
+from flask import current_app
+from flask_babel import gettext as _
+from flask_babel import ngettext
+from splent_framework.db import db
+from splent_framework.roles import ADMIN_ROLES
 from splent_framework.services.BaseService import BaseService
 
+from splent_io.splent_feature_reservations import timeutil
+from splent_io.splent_feature_reservations.models import (
+    CANCELLED,
+    CONFIRMED,
+    LIVE,
+    MODE_CODE,
+    MODE_MODEL,
+    MODES,
+    PENDING,
+    REJECTED,
+    Reservation,
+)
+from splent_io.splent_feature_reservations.registry import (
+    resolve_model,
+    resolves_models,
+)
+from splent_io.splent_feature_reservations.repositories import ReservationRepository
 
-class ReservationsService(BaseService):
+#: People get one of these colours in the calendar, by account number.
+COLOURS = 8
+MIN_LENGTH = timedelta(hours=1)
+#: A start this far in the past still counts as "now".
+GRACE = timedelta(minutes=10)
+#: What «Alargar» offers, in minutes, like a padel court: more of the same
+#: slot if nobody has the next one.
+EXTEND_STEPS = (30, 60, 120)
+
+
+def approval_mode() -> str:
+    """``never``, ``long`` or ``always``; anything else counts as ``never``."""
+    from splent_io.splent_feature_reservations.config import APPROVAL_MODES
+
+    mode = str(current_app.config.get("RESERVATIONS_APPROVAL", "never")).strip().lower()
+    return mode if mode in APPROVAL_MODES else "never"
+
+
+def needs_approval(r, node_count) -> bool:
+    """Whether a booking by someone who is not an administrator waits."""
+    mode = approval_mode()
+    if mode == "always":
+        return True
+    if mode == "long":
+        everything = len(r.node_list) == node_count and node_count > 1
+        return everything or r.hours > _cfg("RESERVATIONS_MAX_AUTO_HOURS", 72)
+    return False
+
+
+def node_names(app=None) -> list[str]:
+    raw = (app or current_app).config.get("RESERVATIONS_NODES", "Spark 1,Spark 2")
+    return [n.strip() for n in str(raw).split(",") if n.strip()] or ["Spark 1"]
+
+
+def node_memory_gb(app=None) -> int:
+    return int((app or current_app).config.get("RESERVATIONS_NODE_MEMORY_GB", 110))
+
+
+def nodes_needed(memory_gb: int) -> int | None:
+    """Machines a model of that size needs, or None if not even all fit it."""
+    if memory_gb < 1:
+        return None
+    n = math.ceil(memory_gb / node_memory_gb())
+    return n if n <= len(node_names()) else None
+
+
+def code_sizes(app=None) -> list[int]:
+    """The memory a notebook can ask for, smallest first; the last one is the
+    whole machine, and with it the GPU to oneself."""
+    whole = node_memory_gb(app)
+    raw = str((app or current_app).config.get("RESERVATIONS_CODE_SIZES", "16,32,64"))
+    sizes = set()
+    for part in raw.split(","):
+        try:
+            gb = int(part.strip())
+        except ValueError:
+            continue
+        if 0 < gb < whole:
+            sizes.add(gb)
+    return sorted(sizes) + [whole]
+
+
+def peak_gb(bookings, node: int, start, end) -> int:
+    """The most memory ``bookings`` hold on ``node`` at once within
+    [start, end). Bookings that only touch the edges hold none of it."""
+    events = []
+    for r in bookings:
+        if node not in r.node_list:
+            continue
+        a, b = max(r.start, start), min(r.end, end)
+        if a < b:
+            events.append((a, r.gb_per_node))
+            events.append((b, -r.gb_per_node))
+    # At the same instant one ends before the next begins.
+    events.sort(key=lambda e: (e[0], e[1]))
+    load = peak = 0
+    for _at, gb in events:
+        load += gb
+        peak = max(peak, load)
+    return peak
+
+
+def place(bookings, node: int, capacity: int) -> dict[int, tuple[int, bool]]:
+    """Where each booking on ``node`` sits across the machine's memory, for
+    the calendar: {id: (first GB, fits)}. The rules never let the memory
+    held at once pass the capacity, but a booking can still find no single
+    gap of its size (they come and go); then it is drawn from 0, on top."""
+    placed = []
+    spots = {}
+    mine = sorted(
+        (r for r in bookings if node in r.node_list),
+        key=lambda r: (r.start, -r.gb_per_node, r.id or 0),
+    )
+    for r in mine:
+        size = r.gb_per_node
+        taken = [
+            (lo, lo + other.gb_per_node)
+            for other, lo in placed
+            if other.start < r.end and other.end > r.start
+        ]
+        offset, fits = 0, False
+        for candidate in sorted({0} | {hi for _lo, hi in taken}):
+            if candidate + size > capacity:
+                break
+            if all(candidate + size <= lo or candidate >= hi for lo, hi in taken):
+                offset, fits = candidate, True
+                break
+        placed.append((r, offset))
+        spots[r.id] = (offset, fits)
+    return spots
+
+
+def nodes_label(numbers) -> str:
+    names = node_names()
+    picked = [names[n - 1] for n in numbers if 0 < n <= len(names)]
+    if len(picked) < 2:
+        return "".join(picked)
+    return _("%(first)s and %(last)s", first=", ".join(picked[:-1]), last=picked[-1])
+
+
+def is_admin(user) -> bool:
+    return bool(user and user.is_authenticated and user.has_role(*ADMIN_ROLES))
+
+
+def _cfg(name, default):
+    return int(current_app.config.get(name, default))
+
+
+def _time_errors(start, end, admin, t) -> list[str]:
+    """What is wrong with [start, end) as the time of a booking that has not
+    started yet."""
+    errors = []
+    horizon = _cfg("RESERVATIONS_HORIZON_DAYS", 30)
+    if end <= start:
+        errors.append(_("The end has to be after the start."))
+    elif end - start < MIN_LENGTH:
+        errors.append(_("A booking is one hour at least."))
+    if start < t - GRACE:
+        errors.append(_("The start has already passed."))
+    if not admin and start > t + timedelta(days=horizon):
+        errors.append(
+            ngettext(
+                "You can only book %(num)d day ahead at most.",
+                "You can only book %(num)d days ahead at most.",
+                horizon,
+            )
+        )
+    if not _on_the_half_hour(start) or not _on_the_half_hour(end):
+        errors.append(_("Use times on the hour or half past."))
+    return errors
+
+
+def _on_the_half_hour(moment) -> bool:
+    local = timeutil.to_local(moment)
+    return local.minute in (0, 30) and local.second == 0
+
+
+def _fit(share, needed, free) -> tuple[list[int], list[str]]:
+    """The machines for something that holds ``share`` GB on each of
+    ``needed`` of them, given the memory ``free`` on each: the tightest fit
+    first, so the big gaps stay whole for big models; between equals the
+    first machine (the last serves the shared model)."""
+    fitting = [n for n in sorted(free) if free[n] >= share]
+    if len(fitting) >= needed:
+        return sorted(sorted(fitting, key=lambda n: (free[n] - share, n))[:needed]), []
+    if needed == 1:
+        return [], [
+            _(
+                "No machine has %(gb)s GB free for all that time: the one with "
+                "most room has %(free)s GB. Look at the calendar and pick another "
+                "time, or something smaller.",
+                gb=share,
+                free=max(max(free.values(), default=0), 0),
+            )
+        ]
+    return [], [
+        _(
+            "This model needs %(gb)s GB on each of %(num)s machines and not that "
+            "many have it free at that time. Look at the calendar and pick another.",
+            gb=share,
+            num=needed,
+        )
+    ]
+
+
+class ReservationService(BaseService):
     def __init__(self):
-        super().__init__(ReservationsRepository())
+        super().__init__(ReservationRepository())
+
+    # -- reading ---------------------------------------------------------
+
+    def upcoming_of(self, user):
+        return self.repository.upcoming_of(user.id, timeutil.now())
+
+    def past_of(self, user):
+        return self.repository.past_of(user.id, timeutil.now())
+
+    def pending(self):
+        return self.repository.pending(timeutil.now())
+
+    def count_pending(self):
+        return self.repository.count_pending(timeutil.now())
+
+    def upcoming(self):
+        return self.repository.upcoming(timeutil.now())
+
+    def free_gb(self, start, end, exclude_id=None) -> dict[int, int]:
+        """Memory each machine has free during all of [start, end)."""
+        bookings = self.repository.live_between(start, end, exclude_id)
+        whole = node_memory_gb()
+        return {
+            n: whole - peak_gb(bookings, n, start, end)
+            for n in range(1, len(node_names()) + 1)
+        }
+
+    def now_by_node(self) -> dict[int, dict]:
+        """What each machine is running now: its bookings and the memory
+        they hold and leave."""
+        whole = node_memory_gb()
+        state = {
+            i: {"bookings": [], "used": 0, "free": whole, "total": whole}
+            for i in range(1, len(node_names()) + 1)
+        }
+        for r in sorted(
+            self.repository.running_at(timeutil.now()), key=lambda r: r.end
+        ):
+            for n in r.node_list:
+                if n in state:
+                    state[n]["bookings"].append(r)
+                    state[n]["used"] += r.gb_per_node
+        for s in state.values():
+            s["free"] = max(whole - s["used"], 0)
+        return state
+
+    def week(self, monday: date, viewer=None) -> list[dict]:
+        """The calendar of the week that starts on ``monday`` (a local date):
+        one column per day, one lane per machine inside it. A booking is a
+        block: its height is its time (in percent of the local day, by the
+        wall clock) and its width the share of the machine's memory it
+        holds, so what is left blank is what is left free."""
+        start, _end = timeutil.day_bounds(monday)
+        _, end = timeutil.day_bounds(monday + timedelta(days=6))
+        bookings = self.repository.live_between(start, end)
+        whole = node_memory_gb()
+        lanes = range(1, len(node_names()) + 1)
+        spots = {n: place(bookings, n, whole) for n in lanes}
+        t = timeutil.now()
+        viewer_id = (
+            viewer.id if viewer is not None and viewer.is_authenticated else None
+        )
+        boss = is_admin(viewer)
+
+        def clock(moment, day):
+            """Percent of ``day`` by the wall clock; 100 past its end."""
+            local = timeutil.to_local(moment)
+            if local.date() > day:
+                return 100.0
+            return (local.hour * 60 + local.minute) / 1440 * 100
+
+        days = []
+        for i in range(7):
+            d = monday + timedelta(days=i)
+            d0, d1 = timeutil.day_bounds(d)
+            row = {n: [] for n in lanes}
+            for r in bookings:
+                if r.start >= d1 or r.end <= d0:
+                    continue
+                top = clock(max(r.start, d0), d)
+                bottom = clock(min(r.end, d1), d) if r.end < d1 else 100.0
+                for n in r.node_list:
+                    if n not in row:
+                        continue
+                    offset, fits = spots[n].get(r.id, (0, False))
+                    row[n].append(
+                        {
+                            "r": r,
+                            "top": top,
+                            "height": max(bottom - top, 1.0),
+                            "left": offset / whole * 100,
+                            "width": r.gb_per_node / whole * 100,
+                            "gb": r.gb_per_node,
+                            "fits": fits,
+                            "mine": r.user_id == viewer_id,
+                            "colour": r.user_id % COLOURS,
+                            "cut_start": r.start < d0,
+                            "cut_end": r.end > d1,
+                            # What the calendar's script needs to drag it.
+                            "edit": (r.user_id == viewer_id or boss) and r.end > t,
+                            "started": r.start <= t,
+                            "start_field": timeutil.field_value(r.start),
+                            "end_field": timeutil.field_value(r.end),
+                        }
+                    )
+            days.append(
+                {
+                    "date": d,
+                    "name": timeutil.day_name(i),
+                    "lanes": row,
+                    "now": clock(t, d) if d0 <= t < d1 else None,
+                    "past": d1 <= t,
+                    "today": d0 <= t < d1,
+                }
+            )
+        return days
+
+    def week_load(self, monday: date) -> dict:
+        """For the calendar's script: every half hour of the week, the
+        memory each machine has free then, so choosing a slot can say
+        whether it fits before the form is opened."""
+        start, _end = timeutil.day_bounds(monday)
+        _, end = timeutil.day_bounds(monday + timedelta(days=6))
+        bookings = self.repository.live_between(start, end)
+        whole = node_memory_gb()
+        out = {}
+        for i in range(7):
+            d = monday + timedelta(days=i)
+            free = {}
+            for n in range(1, len(node_names()) + 1):
+                slots = []
+                for half in range(48):
+                    a = timeutil.to_utc(
+                        datetime(d.year, d.month, d.day) + timedelta(minutes=30 * half)
+                    )
+                    slots.append(
+                        whole - peak_gb(bookings, n, a, a + timedelta(minutes=30))
+                    )
+                free[n] = slots
+            out[d.isoformat()] = free
+        return out
+
+    # -- booking ---------------------------------------------------------
+
+    def propose(self, user, model, memory_gb, mode, start, end):
+        """Check a booking. Returns (an unsaved Reservation, []) or (None,
+        [the reasons, in the reader's language, to show as they are])."""
+        errors = []
+        model = (model or "").strip()
+        if not model:
+            errors.append(_("Choose a model."))
+        if mode not in MODES:
+            errors.append(_("Choose whether you will use a model or code on the GPU."))
+        if mode == MODE_MODEL and model and resolves_models():
+            # The RAM comes from the model, never from the form.
+            memory_gb, why_not = resolve_model(model)
+            if memory_gb is None:
+                errors.append(
+                    why_not or _("We do not know how much RAM that model needs.")
+                )
+        elif not memory_gb or memory_gb < 1:
+            errors.append(_("Say how much RAM it needs."))
+        if start is None or end is None:
+            errors.append(_("Say when it starts and when it ends."))
+        if errors:
+            return None, errors
+
+        t = timeutil.now()
+        admin = is_admin(user)
+        errors = _time_errors(start, end, admin, t)
+
+        names = node_names()
+        whole = node_memory_gb()
+        if mode == MODE_CODE:
+            # A notebook runs on one machine.
+            needed = 1 if memory_gb <= whole else None
+            if needed is None:
+                errors.append(
+                    _("A notebook runs on one machine: %(gb)s GB at most.", gb=whole)
+                )
+            elif memory_gb not in code_sizes():
+                errors.append(
+                    _(
+                        "A notebook takes one of these sizes: %(sizes)s GB.",
+                        sizes=", ".join(str(gb) for gb in code_sizes()),
+                    )
+                )
+        else:
+            needed = nodes_needed(memory_gb)
+            if needed is None:
+                total = whole * len(names)
+                errors.append(
+                    _(
+                        "%(gb)s GB do not fit even with every machine together (about %(total)s GB). "
+                        "Try a quantized version (FP8, AWQ) or a smaller model.",
+                        gb=memory_gb,
+                        total=total,
+                    )
+                )
+        if not admin:
+            limit = _cfg("RESERVATIONS_MAX_ACTIVE", 2)
+            active = self.repository.count_active_of(user.id, t)
+            if active >= limit:
+                errors.append(
+                    _(
+                        "You already have %(num)s bookings pending or running; "
+                        "cancel one or wait for one to end.",
+                        num=active,
+                    )
+                )
+        if errors:
+            return None, errors
+
+        # What it holds on each machine: a model split over two holds half
+        # on each.
+        share = math.ceil(memory_gb / needed)
+        nodes, errors = _fit(share, needed, self.free_gb(start, end))
+        if errors:
+            return None, errors
+        r = Reservation(
+            user_id=user.id,
+            model=model[:200],
+            memory_gb=memory_gb,
+            mode=mode,
+            nodes=",".join(str(n) for n in nodes),
+            start=start,
+            end=end,
+        )
+        r.status = PENDING if needs_approval(r, len(names)) and not admin else CONFIRMED
+        return r, []
+
+    def book(self, user, model, memory_gb, mode, start, end, note=""):
+        r, errors = self.propose(user, model, memory_gb, mode, start, end)
+        if errors:
+            return None, errors
+        r.note = (note or "").strip()[:500]
+        db.session.add(r)
+        db.session.commit()
+        return r, []
+
+    def cancel(self, reservation_id, user):
+        """Cancel a booking, or end it now if it has started. Returns
+        ("cancelled" | "ended" | "gone", reservation) or raises
+        PermissionError for someone else's booking."""
+        r = db.session.get(Reservation, reservation_id)
+        if r is None:
+            return "missing", None
+        if r.user_id != user.id and not is_admin(user):
+            raise PermissionError
+        t = timeutil.now()
+        if r.status not in LIVE or r.end <= t:
+            return "gone", r
+        if r.start <= t:
+            r.end = t
+            outcome = "ended"
+        else:
+            r.status = CANCELLED
+            outcome = "cancelled"
+        db.session.commit()
+        return outcome, r
+
+    # -- moving ----------------------------------------------------------
+
+    def reschedule(self, reservation_id, user, start, end):
+        """Move a booking or change how long it is, as the calendar does by
+        dragging it. One that has started keeps its start and can only end
+        sooner or later. It stays on its machines while they have room; one
+        that has not started goes where it fits when they do not. Returns
+        ("moved" | "missing" | "gone" | "refused", reservation, [reasons])
+        or raises PermissionError for someone else's booking."""
+        r = db.session.get(Reservation, reservation_id)
+        if r is None:
+            return "missing", None, []
+        if r.user_id != user.id and not is_admin(user):
+            raise PermissionError
+        t = timeutil.now()
+        if r.status not in LIVE or r.end <= t:
+            return "gone", r, [_("That booking is no longer active.")]
+        if start is None or end is None:
+            return "refused", r, [_("Say when it starts and when it ends.")]
+        admin = is_admin(user)
+        started = r.start <= t
+        if started:
+            start = r.start
+            errors = []
+            if end <= t:
+                errors.append(
+                    _("The end has to be later than now; to stop it now, end it.")
+                )
+            elif not _on_the_half_hour(end):
+                errors.append(_("Use times on the hour or half past."))
+        else:
+            errors = _time_errors(start, end, admin, t)
+        if errors:
+            return "refused", r, errors
+        if start == r.start and end == r.end:
+            return "moved", r, []
+
+        names = node_names()
+        share = r.gb_per_node
+        free = self.free_gb(start, end, exclude_id=r.id)
+        nodes = r.node_list
+        if any(free.get(n, 0) < share for n in nodes):
+            if started:
+                return (
+                    "refused",
+                    r,
+                    [
+                        _(
+                            "Someone has booked that memory after it: it cannot "
+                            "last that long."
+                        )
+                    ],
+                )
+            nodes, errors = _fit(share, len(r.node_list), free)
+            if errors:
+                return "refused", r, errors
+        status = r.status
+        if not admin:
+            shape = Reservation(
+                nodes=",".join(str(n) for n in nodes),
+                memory_gb=r.memory_gb,
+                start=start,
+                end=end,
+            )
+            waits = needs_approval(shape, len(names))
+            if waits and started:
+                return (
+                    "refused",
+                    r,
+                    [_("That long it needs an administrator's approval.")],
+                )
+            status = PENDING if waits else CONFIRMED
+        r.start, r.end = start, end
+        r.nodes = ",".join(str(n) for n in nodes)
+        if status != r.status:
+            r.status = status
+            r.decided_at = None
+            r.decided_by_id = None
+        db.session.commit()
+        return "moved", r, []
+
+    # -- extending -------------------------------------------------------
+
+    def extension_options(self, r, user) -> list[int]:
+        """The steps of EXTEND_STEPS that ``user`` can add to the end of
+        ``r`` right now: it has to be theirs (or they an administrator),
+        still holding its slot and not over, room for its memory on the
+        same machines after it, and the longer booking must not be one that waits for an
+        administrator when this one did not."""
+        if (
+            r is None
+            or r.status not in LIVE
+            or user is None
+            or not user.is_authenticated
+        ):
+            return []
+        admin = is_admin(user)
+        if r.user_id != user.id and not admin:
+            return []
+        if r.end <= timeutil.now():
+            return []
+        horizon_end = r.end + timedelta(minutes=max(EXTEND_STEPS))
+        after = self.repository.live_between(r.end, horizon_end, exclude_id=r.id)
+        whole = node_memory_gb()
+        share = r.gb_per_node
+        options = []
+        for step in EXTEND_STEPS:
+            end = r.end + timedelta(minutes=step)
+            if any(peak_gb(after, n, r.end, end) + share > whole for n in r.node_list):
+                break
+            if not admin and r.status == CONFIRMED:
+                longer = Reservation(
+                    nodes=r.nodes, memory_gb=r.memory_gb, start=r.start, end=end
+                )
+                if needs_approval(longer, len(node_names())):
+                    break
+            options.append(step)
+        return options
+
+    def extend(self, reservation_id, user, minutes):
+        """Push the end of a booking ``minutes`` later. Returns ("extended" |
+        "missing" | "gone" | "taken", reservation) or raises PermissionError
+        for someone else's booking."""
+        r = db.session.get(Reservation, reservation_id)
+        if r is None:
+            return "missing", None
+        if r.user_id != user.id and not is_admin(user):
+            raise PermissionError
+        if r.status not in LIVE or r.end <= timeutil.now():
+            return "gone", r
+        if minutes not in self.extension_options(r, user):
+            return "taken", r
+        r.end = r.end + timedelta(minutes=minutes)
+        db.session.commit()
+        return "extended", r
+
+    def ending_soon(self, user):
+        """The booking of ``user`` that is running, ends within
+        RESERVATIONS_EXTEND_WARN_MINUTES and can be extended, with its
+        options; or (None, [])."""
+        if user is None or not user.is_authenticated:
+            return None, []
+        t = timeutil.now()
+        warn = timedelta(minutes=_cfg("RESERVATIONS_EXTEND_WARN_MINUTES", 15))
+        running = sorted(
+            (
+                r
+                for r in self.repository.running_at(t)
+                if r.user_id == user.id and r.end - t <= warn
+            ),
+            key=lambda r: r.end,
+        )
+        for r in running:
+            options = self.extension_options(r, user)
+            if options:
+                return r, options
+        return None, []
+
+    def approve(self, reservation_id, admin):
+        r = db.session.get(Reservation, reservation_id)
+        if r is None or r.status != PENDING:
+            return None
+        r.status = CONFIRMED
+        r.decided_at = timeutil.now()
+        r.decided_by_id = admin.id
+        db.session.commit()
+        return r
+
+    def reject(self, reservation_id, admin):
+        r = db.session.get(Reservation, reservation_id)
+        if r is None or r.status != PENDING:
+            return None
+        r.status = REJECTED
+        r.decided_at = timeutil.now()
+        r.decided_by_id = admin.id
+        db.session.commit()
+        return r
+
+
+def suggested_start() -> datetime:
+    """The next half hour, local and naive, for the empty form."""
+    return timeutil.next_half_hour()

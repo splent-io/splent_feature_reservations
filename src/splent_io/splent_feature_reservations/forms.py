@@ -1,6 +1,59 @@
+"""The booking form. The fields carry no validators: the service checks the
+booking and says what is wrong in words people understand; the form only
+guards against cross-site posts."""
+
+from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
-from wtforms import SubmitField
+from wtforms import RadioField, SelectField, StringField, TextAreaField
+
+from splent_io.splent_feature_reservations.models import MODE_MODEL, MODES
 
 
-class SplentFeatureReservationsForm(FlaskForm):
-    submit = SubmitField("Save splent_feature_reservations")
+#: The last option of the model list: «Otro de Hugging Face…».
+OTHER = "__other__"
+
+
+class ReservationForm(FlaskForm):
+    mode = RadioField(
+        _l("What will you do?"), choices=list(MODES.items()), default=MODE_MODEL
+    )
+    model_pick = SelectField(_l("Model"), choices=[], validate_choice=False)
+    model = StringField(
+        _l("Hugging Face model"),
+        render_kw={
+            "placeholder": _l("organization/model"),
+            "autocomplete": "off",
+            "spellcheck": "false",
+        },
+    )
+    memory_gb = StringField(
+        _l("RAM (GB)"), render_kw={"type": "number", "min": 1, "step": 1}
+    )
+    code_gb = RadioField(_l("Memory"), choices=[], validate_choice=False)
+    start = StringField(_l("From"), render_kw={"type": "datetime-local", "step": 1800})
+    end = StringField(_l("Until"), render_kw={"type": "datetime-local", "step": 1800})
+    note = TextAreaField(_l("Note"), render_kw={"rows": 2, "maxlength": 500})
+
+    def chosen_model(self) -> str:
+        """The model from the list, or the one typed when the list says «Otro»."""
+        pick = (self.model_pick.data or "").strip()
+        if pick and pick != OTHER:
+            return pick
+        return (self.model.data or "").strip()
+
+    def memory(self) -> int:
+        return _gb(self.memory_gb.data)
+
+    def code_memory(self) -> int:
+        return _gb(self.code_gb.data)
+
+
+def _gb(value) -> int:
+    try:
+        return int(str(value or "").strip())
+    except ValueError:
+        return 0
+
+
+class ActionForm(FlaskForm):
+    """CSRF only, for the cancel, approve and reject buttons."""

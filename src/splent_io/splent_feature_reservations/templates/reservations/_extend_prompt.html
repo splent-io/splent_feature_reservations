@@ -1,0 +1,79 @@
+{# The «¿Quieres más tiempo?» pop-up. A native <dialog>, so it needs nothing
+   from the theme. Hidden until /bookings/ending-soon says a booking of yours is
+   about to end and the next slot is free. #}
+<style nonce="{{ csp_nonce() }}">
+#extend-prompt { border: 0; border-radius: .5rem; padding: 0; width: min(32rem, calc(100vw - 2rem));
+    box-shadow: 0 .5rem 2rem rgba(0, 0, 0, .25); color: inherit; }
+#extend-prompt::backdrop { background: rgba(0, 0, 0, .45); }
+#extend-prompt form { padding: 1.5rem; }
+</style>
+<dialog id="extend-prompt" aria-labelledby="extend-title">
+  <form method="POST" id="extend-form">
+    {{ action_form.csrf_token }}
+    <input type="hidden" name="back" value="{{ request.path }}">
+    <h2 class="h3 mb-2" id="extend-title">{{ _('Your booking is ending') }}</h2>
+    <p class="mb-3" id="extend-text"></p>
+    <div class="d-flex flex-wrap gap-2 mb-3" id="extend-options"></div>
+    <button type="button" class="btn btn-link text-muted px-0" id="extend-no">{{ _('No, thanks') }}</button>
+  </form>
+</dialog>
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  var url = "{{ url_for('reservations.ending_soon') }}";
+  var box = document.getElementById("extend-prompt");
+  if (!box || typeof box.showModal !== "function") return;
+  var form = document.getElementById("extend-form");
+  var text = document.getElementById("extend-text");
+  var options = document.getElementById("extend-options");
+  var shown = null;
+
+  function said(key) {
+    try { return localStorage.getItem("extend-prompt") === key; } catch (e) { return false; }
+  }
+  function remember() {
+    if (!shown) return;
+    try { localStorage.setItem("extend-prompt", shown); } catch (e) {}
+  }
+
+  function show(r) {
+    shown = r.key;
+    form.action = r.action;
+    text.textContent = r.text;
+    options.replaceChildren();
+    r.options.forEach(function (o, i) {
+      var b = document.createElement("button");
+      b.type = "submit";
+      b.name = "minutes";
+      b.value = o.minutes;
+      b.className = i === 0 ? "btn btn-primary" : "btn btn-outline-primary";
+      b.textContent = o.text;
+      options.appendChild(b);
+    });
+    box.showModal();
+  }
+
+  function check() {
+    if (document.hidden || box.open) return;
+    fetch(url, {credentials: "same-origin", headers: {"Accept": "application/json"}})
+      .then(function (res) {
+        var json = (res.headers.get("Content-Type") || "").indexOf("application/json") === 0;
+        return res.ok && json ? res.json() : null;
+      })
+      .then(function (data) {
+        var r = data && data.reservation;
+        if (r && r.options.length && !said(r.key)) show(r);
+      })
+      .catch(function () {});
+  }
+
+  // «No, gracias», Esc or a click outside: do not ask again about the same end.
+  document.getElementById("extend-no").addEventListener("click", function () { box.close(); });
+  box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
+  box.addEventListener("close", remember);
+  form.addEventListener("submit", remember);
+
+  check();
+  setInterval(check, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+})();
+</script>

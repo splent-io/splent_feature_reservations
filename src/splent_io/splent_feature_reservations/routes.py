@@ -1,7 +1,447 @@
-from flask import render_template
-from splent_io.splent_feature_reservations import reservations_bp
+"""Calendar, booking form, my bookings, help and the administrators' queue."""
+
+from datetime import date, timedelta
+
+from flask import (
+    abort,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from flask_babel import gettext as _
+from flask_login import current_user, login_required
+from splent_framework.decorators.decorators import role_required
+from splent_framework.roles import ADMIN_ROLES
+from splent_framework.services.service_locator import service_proxy
+
+from splent_io.splent_feature_reservations import (
+    cached_models,
+    model_suggestions,
+    reservations_bp,
+    resolves_models,
+    timeutil,
+)
+from splent_io.splent_feature_reservations.forms import (
+    OTHER,
+    ActionForm,
+    ReservationForm,
+)
+from splent_io.splent_feature_reservations.models import (
+    CODE_LABEL,
+    MODE_CODE,
+    MODE_HINTS,
+    PENDING,
+)
+from splent_io.splent_feature_reservations.services import (
+    EXTEND_STEPS,
+    approval_mode,
+    code_sizes,
+    is_admin,
+    node_memory_gb,
+    node_names,
+    nodes_label,
+)
+
+reservations = service_proxy("ReservationService")
 
 
-@reservations_bp.route("/reservations", methods=["GET"])
-def index():
-    return render_template("reservations/index.html")
+def _common():
+    return {
+        "nodes": node_names(),
+        "node_memory": node_memory_gb(),
+        "pretty": timeutil.pretty,
+        "nodes_label": nodes_label,
+        "action_form": ActionForm(),
+        "approval": approval_mode(),
+        "max_auto": current_app.config["RESERVATIONS_MAX_AUTO_HOURS"],
+    }
+
+
+def _monday_asked() -> date:
+    try:
+        d = date.fromisoformat(request.args.get("week", ""))
+    except ValueError:
+        d = None
+    if d is None or not timeutil.sane_day(d):
+        d = timeutil.today_local()
+    return timeutil.monday_of(d)
+
+
+def _safe_back(default):
+    """Only a path on this site, never somewhere else."""
+    target = request.form.get("back") or ""
+    # Browsers read "/\\host" as "//host", and drop tabs and newlines.
+    if (
+        target.startswith("/")
+        and not target.startswith("//")
+        and "\\" not in target
+        and not any(ord(c) < 32 or ord(c) == 127 for c in target)
+    ):
+        return target
+    return default
+
+
+def _wants_json() -> bool:
+    """The calendar sends its forms with fetch and asks for JSON."""
+    accept = request.accept_mimetypes
+    return accept.accept_json and not accept.accept_html
+
+
+def _booking_json(r) -> dict:
+    return {
+        "id": r.id,
+        "status": r.status,
+        "where": nodes_label(r.node_list),
+        "nodes": r.node_list,
+        "start": timeutil.field_value(r.start),
+        "end": timeutil.field_value(r.end),
+    }
+
+
+def _confirmation(r, moved=False) -> tuple[str, str]:
+    """What to tell someone whose booking was made or moved, and its tone."""
+    where = nodes_label(r.node_list)
+    if r.status == PENDING:
+        return _("Booking on %(where)s awaiting approval.", where=where), "warning"
+    start, end = timeutil.pretty(r.start), timeutil.pretty(r.end)
+    if moved:
+        text = _(
+            "Booking changed: %(where)s, %(start)s → %(end)s.",
+            where=where,
+            start=start,
+            end=end,
+        )
+    else:
+        text = _(
+            "Booking confirmed: %(where)s, %(start)s → %(end)s.",
+            where=where,
+            start=start,
+            end=end,
+        )
+    return text, "success"
+
+
+@reservations_bp.route("/calendar", methods=["GET"])
+@login_required
+def calendar():
+    monday = _monday_asked()
+    form = ReservationForm()
+    form.code_gb.data = str(code_sizes()[0])
+    return render_template(
+        "reservations/calendar.html",
+        **_form_context(form),
+        days=reservations.week(monday, current_user),
+        monday=monday,
+        previous=monday - timedelta(days=7),
+        following=monday + timedelta(days=7),
+        this_monday=timeutil.monday_of(timeutil.today_local()),
+        now_by_node=reservations.now_by_node(),
+        load=reservations.week_load(monday),
+        now_field=timeutil.to_local(timeutil.now()).strftime(timeutil.FIELD_FORMAT),
+        months=timeutil.month_names(),
+        **_common(),
+    )
+
+
+@reservations_bp.route("/book", methods=["GET", "POST"])
+@login_required
+def new():
+    form = ReservationForm()
+    if request.method == "POST":
+        if not form.validate_on_submit():
+            if _wants_json():
+                return jsonify(
+                    ok=False, errors=[_("The form has expired: reload the page.")]
+                ), 400
+            abort(400)
+        if form.mode.data == MODE_CODE:
+            model, memory = CODE_LABEL, form.code_memory()
+        else:
+            model, memory = form.chosen_model(), form.memory()
+        r, errors = reservations.book(
+            current_user,
+            model,
+            memory,
+            form.mode.data,
+            timeutil.parse_field(form.start.data),
+            timeutil.parse_field(form.end.data),
+            form.note.data,
+        )
+        if errors:
+            if _wants_json():
+                return jsonify(ok=False, errors=errors), 409
+            for e in errors:
+                flash(e, "danger")
+            return _form_page(form), 400
+        message, tone = _confirmation(r)
+        if _wants_json():
+            return jsonify(
+                ok=True, message=message, tone=tone, booking=_booking_json(r)
+            )
+        flash(message, tone)
+        return redirect(url_for("reservations.mine"))
+
+    start = timeutil.next_half_hour()
+    asked = timeutil.parse_field(request.args.get("start", ""))
+    if asked and asked > timeutil.now():
+        start = timeutil.to_local(asked)
+    end = start + timedelta(hours=4)
+    asked_end = timeutil.parse_field(request.args.get("end", ""))
+    if asked_end and timeutil.to_local(asked_end) > start:
+        end = timeutil.to_local(asked_end)
+    form.start.data = start.strftime(timeutil.FIELD_FORMAT)
+    form.end.data = end.strftime(timeutil.FIELD_FORMAT)
+    if request.args.get("mode") == MODE_CODE:
+        form.mode.data = MODE_CODE
+    sizes = code_sizes()
+    form.code_gb.data = request.args.get("code_gb") or str(sizes[0])
+    asked_model = request.args.get("model", "").strip()
+    if asked_model:
+        known = {name.lower(): name for name, _gb in model_suggestions()}
+        form.model_pick.data = known.get(asked_model.lower(), OTHER)
+        form.model.data = "" if asked_model.lower() in known else asked_model
+    form.memory_gb.data = request.args.get("gb", "")
+    return _form_page(form)
+
+
+def _form_context(form) -> dict:
+    """What the booking fields need, on the form page and in the calendar."""
+    return {
+        "form": form,
+        "suggestions": model_suggestions(),
+        "cached": cached_models(),
+        "resolves": resolves_models(),
+        "other": OTHER,
+        "mode_hints": MODE_HINTS,
+        "code_sizes": code_sizes(),
+    }
+
+
+def _form_page(form):
+    return render_template("reservations/new.html", **_form_context(form), **_common())
+
+
+@reservations_bp.route("/bookings/<int:reservation_id>/reschedule", methods=["POST"])
+@login_required
+def reschedule(reservation_id):
+    """Move a booking or change its length, from the calendar. JSON in
+    ({"start", "end"} as the form's fields) and out."""
+    body = request.get_json(silent=True) or {}
+    try:
+        outcome, r, errors = reservations.reschedule(
+            reservation_id,
+            current_user,
+            timeutil.parse_field(str(body.get("start") or "")),
+            timeutil.parse_field(str(body.get("end") or "")),
+        )
+    except PermissionError:
+        return jsonify(ok=False, errors=[_("That booking is not yours.")]), 403
+    if outcome == "missing":
+        return jsonify(ok=False, errors=[_("That booking does not exist.")]), 404
+    if errors:
+        return jsonify(ok=False, errors=errors), 409
+    message, tone = _confirmation(r, moved=True)
+    return jsonify(ok=True, message=message, tone=tone, booking=_booking_json(r))
+
+
+@reservations_bp.route("/my-bookings", methods=["GET"])
+@login_required
+def mine():
+    upcoming = reservations.upcoming_of(current_user)
+    return render_template(
+        "reservations/mine.html",
+        upcoming=upcoming,
+        past=reservations.past_of(current_user),
+        now=timeutil.now(),
+        extend_options={
+            r.id: reservations.extension_options(r, current_user) for r in upcoming
+        },
+        **_common(),
+    )
+
+
+def step_label(minutes) -> str:
+    return f"{minutes} min" if minutes < 60 else f"{minutes // 60} h"
+
+
+@reservations_bp.app_template_global("reservations_step_label")
+def _step_label_global(minutes):
+    return step_label(minutes)
+
+
+@reservations_bp.app_template_global("reservations_minutes")
+def _minutes_global(minutes):
+    return timedelta(minutes=minutes)
+
+
+@reservations_bp.route("/bookings/ending-soon", methods=["GET"])
+@login_required
+def ending_soon():
+    """For the pop-up: the booking of yours that is about to end and can
+    be extended, or nothing."""
+    r, options = reservations.ending_soon(current_user)
+    if r is None:
+        return jsonify(reservation=None)
+    left = max(0, round((r.end - timeutil.now()).total_seconds() / 60))
+    where = nodes_label(r.node_list)
+    ends = timeutil.pretty(r.end, with_day=False)
+    if left > 0:
+        text = _(
+            "You have %(left)s min left on %(where)s (until %(ends)s). "
+            "The next slot is free: do you want more time?",
+            left=left,
+            where=where,
+            ends=ends,
+        )
+    else:
+        text = _(
+            "Your booking on %(where)s ends now (until %(ends)s). "
+            "The next slot is free: do you want more time?",
+            where=where,
+            ends=ends,
+        )
+    return jsonify(
+        reservation={
+            "id": r.id,
+            "key": f"{r.id}@{r.end.isoformat()}",
+            "where": where,
+            "ends": ends,
+            "left": left,
+            "text": text,
+            "action": url_for("reservations.extend", reservation_id=r.id),
+            "options": [
+                {
+                    "minutes": m,
+                    "label": step_label(m),
+                    "until": timeutil.pretty(
+                        r.end + timedelta(minutes=m), with_day=False
+                    ),
+                    "text": _(
+                        "+%(step)s · until %(time)s",
+                        step=step_label(m),
+                        time=timeutil.pretty(
+                            r.end + timedelta(minutes=m), with_day=False
+                        ),
+                    ),
+                }
+                for m in options
+            ],
+        }
+    )
+
+
+@reservations_bp.route("/bookings/<int:reservation_id>/extend", methods=["POST"])
+@login_required
+def extend(reservation_id):
+    if not ActionForm().validate_on_submit():
+        abort(400)
+    try:
+        minutes = int(request.form.get("minutes", ""))
+    except ValueError:
+        abort(400)
+    if minutes not in EXTEND_STEPS:
+        abort(400)
+    try:
+        outcome, r = reservations.extend(reservation_id, current_user, minutes)
+    except PermissionError:
+        abort(403)
+    if outcome == "missing":
+        abort(404)
+    if outcome == "gone":
+        flash(_("That booking is no longer active."), "warning")
+    elif outcome == "taken":
+        flash(
+            _("It cannot be extended that much: someone has booked after it."),
+            "warning",
+        )
+    else:
+        flash(
+            _("Extended until %(time)s.", time=timeutil.pretty(r.end, with_day=False)),
+            "success",
+        )
+    return redirect(_safe_back(url_for("reservations.mine")))
+
+
+@reservations_bp.route("/bookings/<int:reservation_id>/cancel", methods=["POST"])
+@login_required
+def cancel(reservation_id):
+    if not ActionForm().validate_on_submit():
+        abort(400)
+    try:
+        outcome, _r = reservations.cancel(reservation_id, current_user)
+    except PermissionError:
+        abort(403)
+    if outcome == "missing":
+        abort(404)
+    if outcome == "gone":
+        flash(_("That booking is no longer active."), "warning")
+    elif outcome == "ended":
+        flash(_("Booking ended."), "success")
+    else:
+        flash(_("Booking cancelled."), "success")
+    return redirect(_safe_back(url_for("reservations.mine")))
+
+
+@reservations_bp.route("/rules", methods=["GET"])
+def help():
+    cfg = current_app.config
+    return render_template(
+        "reservations/help.html",
+        max_active=cfg["RESERVATIONS_MAX_ACTIVE"],
+        horizon=cfg["RESERVATIONS_HORIZON_DAYS"],
+        suggestions=model_suggestions(),
+        **_common(),
+    )
+
+
+@reservations_bp.route("/admin/bookings", methods=["GET"])
+@role_required(*ADMIN_ROLES)
+def admin_pending():
+    return render_template(
+        "reservations/admin_pending.html",
+        pending=reservations.pending(),
+        upcoming=reservations.upcoming(),
+        **_common(),
+    )
+
+
+def _decide(action, reservation_id, done, verb):
+    if not ActionForm().validate_on_submit():
+        abort(400)
+    r = action(reservation_id, current_user)
+    if r is None:
+        flash(_("That booking is no longer pending."), "warning")
+    else:
+        flash(done % {"email": r.user.email, "model": r.model}, verb)
+    return redirect(url_for("reservations.admin_pending"))
+
+
+@reservations_bp.route("/admin/bookings/<int:reservation_id>/approve", methods=["POST"])
+@role_required(*ADMIN_ROLES)
+def admin_approve(reservation_id):
+    return _decide(
+        reservations.approve,
+        reservation_id,
+        _("Booking by %(email)s (%(model)s) approved."),
+        "success",
+    )
+
+
+@reservations_bp.route("/admin/bookings/<int:reservation_id>/reject", methods=["POST"])
+@role_required(*ADMIN_ROLES)
+def admin_reject(reservation_id):
+    return _decide(
+        reservations.reject,
+        reservation_id,
+        _("Booking by %(email)s (%(model)s) rejected."),
+        "info",
+    )
+
+
+@reservations_bp.app_template_global("reservations_is_admin")
+def _is_admin_global():
+    return is_admin(current_user)

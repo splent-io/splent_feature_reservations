@@ -39,23 +39,40 @@ exclude = ["*.tests", "*.tests.*"]
 cli_version = "1.63.1"
 
 [tool.splent.contract]
-description = "reservations feature"
+description = "Book the lab's machines by the hour: a week calendar, bookings confirmed at once or, if configured, an approval queue"
+archetype = "full"
 
 [tool.splent.contract.provides]
-routes = ["/reservations"]
+routes     = ["/admin/bookings", "/admin/bookings/<int:reservation_id>/approve", "/admin/bookings/<int:reservation_id>/reject", "/rules", "/calendar", "/my-bookings", "/book", "/bookings/<int:reservation_id>/cancel"]
 blueprints = ["reservations_bp"]
-models = []
-commands = []
+models     = ["Reservation"]
+commands   = ["upcoming"]
+hooks      = []
+services   = ["ReservationService"]
+signals    = []
+translations = ["es"]
+docker     = []
+
+[tool.splent.contract.provides.commands_help]
+upcoming = { usage = "", help = "List pending and confirmed bookings that have not ended." }
 
 [tool.splent.contract.requires]
-features = []
-env_vars = []
+features = ["auth"]
+env_vars = ["RESERVATIONS_NODES", "RESERVATIONS_TIMEZONE"]
+signals  = ["user-deleting"]
 
 [tool.splent.contract.extensible]
-services = []
-templates = []
-models = []
-hooks = []
-routes = false
+services  = ["ReservationService"]
+templates = ["reservations/admin_pending.html", "reservations/calendar.html", "reservations/help.html", "reservations/mine.html", "reservations/new.html"]
+models    = ["Reservation"]
+hooks     = ["reservations.form.memory"]
+routes    = true
 
 [tool.splent.config]
+RESERVATIONS_NODES = "Spark 1,Spark 2"
+RESERVATIONS_NODE_MEMORY_GB = "110"
+RESERVATIONS_APPROVAL = "never"
+RESERVATIONS_MAX_AUTO_HOURS = "72"
+RESERVATIONS_HORIZON_DAYS = "30"
+RESERVATIONS_MAX_ACTIVE = "2"
+RESERVATIONS_TIMEZONE = "Europe/Madrid"

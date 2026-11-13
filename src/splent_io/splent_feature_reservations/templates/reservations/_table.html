@@ -1,0 +1,46 @@
+{# rows: list of reservations; actions: show cancel/end buttons #}
+<div class="table-responsive">
+<table class="table table-hover align-middle">
+    <thead class="table-dark">
+        <tr>{% if show_owner %}<th>{{ _('Person') }}</th>{% endif %}<th>{{ _('Model') }}</th><th>{{ _('Machine') }}</th><th>{{ _('When') }}</th><th>{{ _('Status') }}</th>{% if actions %}<th class="text-end"></th>{% endif %}</tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr>
+            {% if show_owner %}<td>{{ r.owner_name }}<br><span class="small text-muted">{{ r.user.email }}</span></td>{% endif %}
+            <td><b>{{ r.model }}</b><br><span class="small text-muted">{{ _('%(gb)s GB of RAM', gb=r.memory_gb) }} · {{ r.mode_label }}</span>{% if r.note %}<br><span class="small">{{ r.note }}</span>{% endif %}</td>
+            <td class="text-nowrap">{{ nodes_label(r.node_list) }}</td>
+            <td class="text-nowrap">{{ pretty(r.start) }}<br>→ {{ pretty(r.end) }} <span class="small text-muted">({{ '%g' % (r.hours|round(1)) }} h)</span></td>
+            <td>
+                {% if r.status == 'pending' %}<span class="badge bg-warning text-dark">{{ r.status_label }}</span>
+                {% elif r.status == 'confirmed' and now is defined and r.start <= now < r.end %}<span class="badge bg-success">{{ _('Running') }}</span>
+                {% elif r.status == 'confirmed' %}<span class="badge bg-primary">{{ r.status_label }}</span>
+                {% else %}<span class="badge bg-secondary">{{ r.status_label }}</span>{% endif %}
+            </td>
+            {% if actions %}
+            <td class="text-end text-nowrap">
+                {% set steps = extend_options.get(r.id, []) if extend_options is defined else [] %}
+                {% if steps %}
+                <div class="dropdown d-inline">
+                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ _('Extend') }}</button>
+                    <form method="POST" action="{{ url_for('reservations.extend', reservation_id=r.id) }}" class="dropdown-menu dropdown-menu-end">
+                        {{ action_form.csrf_token }}
+                        <input type="hidden" name="back" value="{{ request.path }}">
+                        {% for m in steps %}<button class="dropdown-item" type="submit" name="minutes" value="{{ m }}">{{ _('+%(step)s · until %(time)s', step=reservations_step_label(m), time=pretty(r.end + reservations_minutes(m), false)) }}</button>{% endfor %}
+                    </form>
+                </div>
+                {% endif %}
+                {% if r.is_live and (now is not defined or r.end > now) %}
+                <form method="POST" action="{{ url_for('reservations.cancel', reservation_id=r.id) }}" class="d-inline">
+                    {{ action_form.csrf_token }}
+                    <input type="hidden" name="back" value="{{ request.path }}">
+                    <button class="btn btn-outline-danger btn-sm" type="submit">{% if now is defined and r.start <= now %}{{ _('End now') }}{% else %}{{ _('Cancel') }}{% endif %}</button>
+                </form>
+                {% endif %}
+            </td>
+            {% endif %}
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>

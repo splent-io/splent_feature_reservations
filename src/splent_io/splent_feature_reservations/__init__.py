@@ -1,14 +1,97 @@
+"""reservations: book the lab's machines by the hour.
+
+Someone says which model, how much memory it needs and from when to when;
+the feature picks the machines, keeps two bookings off the same machine,
+confirms at once what is short and fits on one machine, and leaves longer
+ones, and those that need every machine, to an administrator.
+
+Other features plug into the booking form through ``registry`` (models to
+pick from, the RAM each needs, which are cached) and the slot
+``reservations.form.model``. Near the end of a running booking, if the next
+slot is free, a pop-up offers its owner more time (``layout.scripts``).
+"""
+
+from flask_babel import lazy_gettext as _l
 from splent_framework.blueprints.base_blueprint import create_blueprint
+from splent_framework.hooks.template_hooks import register_template_hook
+from splent_framework.nav.menu_registry import register_menu_item
 from splent_framework.services.service_locator import register_service
 
-from splent_io.splent_feature_reservations.services import ReservationsService
+from splent_io.splent_feature_reservations.registry import (  # noqa: F401  (the API other features use)
+    cached_models,
+    model_suggestions,
+    register_cached_models,
+    register_model_resolver,
+    register_model_suggestions,
+    resolve_model,
+    resolves_models,
+)
+from splent_io.splent_feature_reservations.services import ReservationService
 
 reservations_bp = create_blueprint(__name__)
 
 
 def init_feature(app):
-    register_service(app, "ReservationsService", ReservationsService)
+    register_service(app, "ReservationService", ReservationService)
+    _register_menu()
+    from splent_io.splent_feature_reservations.hooks import extend_prompt, home_hero
+
+    register_template_hook("layout.scripts", extend_prompt, order=500)
+    register_template_hook("home.hero", home_hero, order=100)
 
 
 def inject_context_vars(app):
     return {}
+
+
+def _pending_count():
+    return ReservationService().count_pending()
+
+
+def _register_menu():
+    register_menu_item(
+        "reservations_calendar",
+        _l("Calendar"),
+        endpoint="reservations.calendar",
+        icon="calendar",
+        section="main",
+        order=10,
+        match="reservations.calendar",
+    )
+    register_menu_item(
+        "reservations_new",
+        _l("Book"),
+        endpoint="reservations.new",
+        icon="plus-circle",
+        section="main",
+        order=20,
+        match="reservations.new",
+    )
+    register_menu_item(
+        "reservations_mine",
+        _l("My bookings"),
+        endpoint="reservations.mine",
+        icon="list",
+        section="main",
+        order=30,
+        match="reservations.mine",
+    )
+    register_menu_item(
+        "reservations_help",
+        _l("Rules"),
+        endpoint="reservations.help",
+        icon="help-circle",
+        section="main",
+        order=90,
+        match="reservations.help",
+    )
+    register_menu_item(
+        "reservations_admin",
+        _l("Bookings"),
+        endpoint="reservations.admin_pending",
+        icon="clock",
+        section="admin",
+        order=16,
+        badge=_pending_count,
+        match="reservations.admin_",
+    )

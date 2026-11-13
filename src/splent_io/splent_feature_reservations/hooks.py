@@ -1,27 +1,31 @@
-"""
-Template hooks for splent_feature_reservations.
+"""reservations offers the slot ``reservations.form.model`` on the booking
+form, draws into ``layout.scripts`` the pop-up that offers more time when a
+booking is about to end and the next slot is free, and fills the home page's
+``home.hero`` with what the machines are doing now."""
 
-Register hooks here to inject HTML into the product's layout slots.
-Only register layout.scripts if this feature has compiled frontend assets.
+from flask import render_template
+from flask_login import current_user
 
-Examples:
 
-    from splent_framework.hooks.template_hooks import register_template_hook
-    from flask import render_template, url_for
+def extend_prompt():
+    if not current_user.is_authenticated:
+        return ""
+    from splent_io.splent_feature_reservations.forms import ActionForm
 
-    # Inject a sidebar fragment
-    def my_sidebar():
-        return render_template("hooks/sidebar_items.html")
+    return render_template("reservations/_extend_prompt.html", action_form=ActionForm())
 
-    register_template_hook("layout.authenticated_sidebar", my_sidebar)
 
-    # Inject the compiled JS bundle (only if assets/dist/ exists)
-    def reservations_scripts():
-        return (
-            '<script src="'
-            + url_for("reservations.assets", subfolder="dist", filename="splent_feature_reservations.bundle.js")
-            + '"></script>'
-        )
+def home_hero():
+    """The landing page: the site's name, each machine free or busy right now
+    and one way in. Who holds a machine is not said here; the page is public."""
+    from splent_io.splent_feature_reservations import timeutil
+    from splent_io.splent_feature_reservations.services import (
+        ReservationService,
+        node_names,
+    )
 
-    register_template_hook("layout.scripts", reservations_scripts)
-"""
+    now = ReservationService().now_by_node()
+    nodes = [(name, now.get(i)) for i, name in enumerate(node_names(), start=1)]
+    return render_template(
+        "reservations/_home_hero.html", nodes=nodes, pretty=timeutil.pretty
+    )

@@ -1,0 +1,630 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('Calendar') }}{% endblock %}
+
+{% block content %}
+{% include "reservations/_calendar_style.html" %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+    <div>
+        <h1 class="h2 mb-1"><b>{{ _('Calendar') }}</b></h1>
+        <p class="text-muted mb-0">{{ _('Each machine is shared: a booking takes the memory it needs and the rest stays free for others. Drag over a free space to book it; drag your own bookings or their edges to change them.') }}</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
+</div>
+
+<div class="cal-machines">
+{% for n in range(1, nodes|length + 1) %}
+    {% set s = now_by_node[n] %}
+    <section class="cal-machine" aria-label="{{ nodes[n - 1] }}">
+        <h2>{{ nodes[n - 1] }}
+            {% if not s.bookings %}<span class="badge bg-success">{{ _('Free now') }}</span>
+            {% elif s.free <= 0 %}<span class="badge bg-danger">{{ _('Full') }}</span>
+            {% else %}<span class="badge bg-warning text-dark">{{ _('Shared') }}</span>{% endif %}
+            <small>{{ _('%(used)s of %(total)s GB booked', used=s.used, total=s.total) }}</small>
+        </h2>
+        <div class="cal-meter" role="img" aria-label="{{ _('%(used)s of %(total)s GB booked', used=s.used, total=s.total) }}">
+            {% for r in s.bookings %}<span class="res-c{{ r.user_id % 8 }}" style="width: {{ r.gb_per_node / s.total * 100 }}%" title="{{ r.owner_name }} · {{ r.gb_per_node }} GB"></span>{% endfor %}
+        </div>
+        {% if s.bookings %}
+        <ul class="cal-who">
+            {% for r in s.bookings %}<li><span class="cal-dot res-c{{ r.user_id % 8 }}"></span>{{ r.owner_name }} · {{ r.model }} · {{ r.gb_per_node }} GB · {{ _('until %(time)s', time=pretty(r.end, false)) }}</li>{% endfor %}
+        </ul>
+        {% else %}
+        <p class="cal-who mb-0">{{ _('%(gb)s GB free to book', gb=s.total) }}</p>
+        {% endif %}
+        <div data-node-live="{{ n }}"></div>
+    </section>
+{% endfor %}
+</div>
+
+<div class="cal-bar">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('reservations.calendar', week=previous.isoformat()) }}" aria-label="{{ _('Previous') }}">&larr;</a>
+    {% if monday != this_monday %}<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('reservations.calendar') }}">{{ _('This week') }}</a>{% endif %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('reservations.calendar', week=following.isoformat()) }}" aria-label="{{ _('Next') }}">&rarr;</a>
+    {% set sunday = days[-1].date %}
+    <span class="cal-range">{{ monday.day }} {{ months[monday.month - 1] }} – {{ sunday.day }} {{ months[sunday.month - 1] }} {{ sunday.year }}</span>
+    <div class="cal-legend">
+        <span><i class="l-free"></i>{{ _('Free memory') }}</span>
+        <span><i class="l-mine"></i>{{ _('Yours') }}</span>
+        {% if approval != 'never' %}<span><i class="l-pending"></i>{{ _('Awaiting approval') }}</span>{% endif %}
+        <span>{{ _('Width = memory it holds') }}</span>
+    </div>
+</div>
+
+<div class="cal" id="cal" data-new-url="{{ url_for('reservations.new') }}">
+  <div class="cal-scroll" id="cal-scroll">
+    <div class="cal-grid">
+        <div class="cal-head corner"></div>
+        {% for day in days %}
+        <div class="cal-head{% if day.today %} today{% endif %}">
+            <div class="d-name">{{ day.name }}</div>
+            <div><span class="d-num">{{ day.date.day }}</span></div>
+            <div class="d-lanes">{% for name in nodes %}<span title="{{ name }}">{{ name }}</span>{% endfor %}</div>
+        </div>
+        {% endfor %}
+
+        <div class="cal-hours" aria-hidden="true">{% for h in range(24) %}<span>{{ '%02d:00' % h }}</span>{% endfor %}</div>
+        {% for day in days %}
+        <div class="cal-day{% if day.past %} past{% endif %}{% if day.today %} today{% endif %}">
+            {% for n in range(1, nodes|length + 1) %}
+            <div class="cal-lane" data-day="{{ day.date.isoformat() }}" data-node="{{ n }}" aria-label="{{ day.name }} {{ day.date.day }} · {{ nodes[n - 1] }}">
+                {% for b in day.lanes[n] %}
+                {% set movable = b.edit and not b.started and not b.cut_start and not b.cut_end %}
+                <div class="cal-block res-c{{ b.colour }}{% if b.r.status == 'pending' %} pending{% endif %}{% if b.mine %} mine{% endif %}{% if b.cut_start %} cut-start{% endif %}{% if b.cut_end %} cut-end{% endif %}{% if not b.fits %} overlap{% endif %}{% if b.edit %} can-edit{% endif %}{% if b.started %} started{% endif %}"
+                     style="top: {{ b.top }}%; height: {{ b.height }}%; left: {{ b.left }}%; width: {{ b.width }}%"
+                     tabindex="0" role="button"
+                     data-id="{{ b.r.id }}" data-start="{{ b.start_field }}" data-end="{{ b.end_field }}"
+                     data-gb="{{ b.gb }}" data-nodes="{{ b.r.nodes }}" data-colour="{{ b.colour }}"
+                     data-owner="{{ b.r.owner_name }}" data-model="{{ b.r.model }}" data-status="{{ b.r.status }}"
+                     data-where="{{ nodes_label(b.r.node_list) }}" data-when="{{ pretty(b.r.start) }} → {{ pretty(b.r.end) }}"
+                     data-memory="{{ b.r.memory_gb }}" data-note="{{ b.r.note or '' }}"
+                     {% if b.edit %}data-edit="1"{% endif %} {% if b.started %}data-started="1"{% endif %} {% if movable %}data-movable="1"{% endif %}
+                     title="{{ b.r.owner_name }} · {{ b.r.model }} · {{ b.gb }} GB · {{ pretty(b.r.start) }} → {{ pretty(b.r.end) }}{% if b.r.status == 'pending' %} ({{ _('pending') }}){% endif %}">
+                    {% if movable %}<i class="cal-grip top" data-grip="top"></i>{% endif %}
+                    <b>{{ b.r.owner_name }}</b>
+                    <span>{{ b.gb }} GB · {{ b.r.model }}</span>
+                    <span>{{ pretty(b.r.start, false) }}–{{ pretty(b.r.end, false) }}</span>
+                    {% if b.edit and not b.cut_end %}<i class="cal-grip bottom" data-grip="bottom"></i>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+            {% if day.now is not none %}<div class="cal-now" style="top: {{ day.now }}%"></div>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% set back_here = request.full_path.rstrip('?') %}
+<aside class="cal-panel" id="cal-panel" aria-labelledby="cal-panel-title" hidden>
+    <header>
+        <h2 id="cal-panel-title"></h2>
+        <button type="button" class="btn-close" id="cal-panel-close" aria-label="{{ _('Close') }}"></button>
+    </header>
+
+    <form id="cal-form" method="POST" action="{{ url_for('reservations.new') }}" novalidate hidden>
+        <div class="p-body">
+            <div class="p-room" id="cal-room" aria-live="polite"></div>
+            <div class="alert alert-danger py-2 small" id="cal-errors" role="alert" hidden></div>
+            {{ form.csrf_token }}
+            {% include "reservations/_booking_fields.html" %}
+            <p class="form-text mb-0">{{ _('It goes to the machine where it fits best.') }}</p>
+        </div>
+        <footer>
+            <button class="btn btn-primary" type="submit" id="book-submit">{{ _('Book') }}</button>
+            <button class="btn btn-link" type="button" data-close-panel>{{ _('Cancel') }}</button>
+        </footer>
+    </form>
+
+    <div id="cal-view" hidden>
+        <div class="p-body">
+            <dl>
+                <dt>{{ _('Who') }}</dt><dd id="v-owner"></dd>
+                <dt>{{ _('What') }}</dt><dd id="v-model"></dd>
+                <dt>{{ _('Memory') }}</dt><dd id="v-memory"></dd>
+                <dt>{{ _('Where') }}</dt><dd id="v-where"></dd>
+                <dt>{{ _('When') }}</dt><dd id="v-when"></dd>
+                <dt id="v-note-label">{{ _('Note') }}</dt><dd id="v-note"></dd>
+            </dl>
+            {% if approval != 'never' %}<p class="badge bg-warning text-dark" id="v-pending" hidden>{{ _('Awaiting approval') }}</p>{% endif %}
+            <div id="v-edit" hidden>
+                <div class="alert alert-danger py-2 small" id="v-errors" role="alert" hidden></div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small" for="v-start">{{ _('From') }}</label>
+                        <input class="form-control form-control-sm" type="datetime-local" step="1800" id="v-start">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small" for="v-end">{{ _('Until') }}</label>
+                        <input class="form-control form-control-sm" type="datetime-local" step="1800" id="v-end">
+                    </div>
+                </div>
+                <p class="form-text" id="v-started-hint" hidden>{{ _('It has started: only its end can change.') }}</p>
+                <p class="form-text mb-0">{{ _('You can also drag it in the calendar, or drag its edges.') }}</p>
+            </div>
+        </div>
+        <footer id="v-actions" hidden>
+            <button class="btn btn-primary" type="button" id="v-save">{{ _('Save') }}</button>
+            <form method="POST" id="v-cancel" action="" class="ms-auto"
+                  data-confirm-tone="danger" data-confirm-title="{{ _('Cancel booking') }}">
+                {{ action_form.csrf_token }}
+                <input type="hidden" name="back" value="{{ back_here }}">
+                <button class="btn btn-outline-danger" type="submit" id="v-cancel-button"></button>
+            </form>
+        </footer>
+    </div>
+</aside>
+
+<script type="application/json" id="cal-data" nonce="{{ csp_nonce() }}">{{ {
+    "load": load,
+    "nodes": nodes,
+    "total": node_memory,
+    "now": now_field,
+    "reschedule": url_for('reservations.reschedule', reservation_id=0),
+    "cancel": url_for('reservations.cancel', reservation_id=0),
+    "text": {
+        "new": _("New booking"),
+        "room": _("Free for all that time:"),
+        "full": _("No machine has memory free for all that time."),
+        "unknown": _("Outside this week: the form checks it when you book."),
+        "gb": _("%(gb)s GB", gb="{gb}"),
+        "machines": _("%(gb)s GB on each of %(num)s machines", gb="{gb}", num="{num}"),
+        "cancel": _("Cancel booking"),
+        "end": _("End now"),
+        "ask_cancel": _("The booking on %(where)s (%(when)s) will be cancelled.", where="{where}", when="{when}"),
+        "ask_end": _("The booking on %(where)s will end now and its memory will be free for others.", where="{where}"),
+        "failed": _("Something went wrong. Try again."),
+    },
+}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+    'use strict';
+    var cal = document.getElementById('cal');
+    if (!cal) return;
+    var data = JSON.parse(document.getElementById('cal-data').textContent);
+    var T = data.text;
+    var scroll = document.getElementById('cal-scroll');
+    var panel = document.getElementById('cal-panel');
+    var form = document.getElementById('cal-form');
+    var view = document.getElementById('cal-view');
+    var SLOTS = 48;
+    var $ = function (id) { return document.getElementById(id); };
+
+    // ── Times: "YYYY-MM-DDTHH:MM" by the wall clock, in half hours ─────
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function dayAfter(day, n) {
+        var d = new Date(day + 'T12:00:00');
+        d.setDate(d.getDate() + (n == null ? 1 : n));
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+    function field(day, slot) {
+        while (slot >= SLOTS) { day = dayAfter(day); slot -= SLOTS; }
+        while (slot < 0) { day = dayAfter(day, -1); slot += SLOTS; }
+        return day + 'T' + pad(Math.floor(slot / 2)) + ':' + (slot % 2 ? '30' : '00');
+    }
+    function split(value) {
+        var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value || '');
+        if (!m) return null;
+        return { day: m[1], slot: (+m[2]) * 2 + (+m[3] >= 30 ? 1 : 0) };
+    }
+    function clock(slot) {
+        return slot >= SLOTS ? '24:00' : pad(Math.floor(slot / 2)) + ':' + (slot % 2 ? '30' : '00');
+    }
+    function fmt(text, values) {
+        return text.replace(/\{(\w+)\}/g, function (_m, k) { return values[k] != null ? values[k] : ''; });
+    }
+    function isPast(day, slot) { return field(day, slot + 1) <= data.now; }
+
+    // ── Free memory, from the half hours the server sent ───────────────
+    // Each half hour of [start, end), the least each machine has free;
+    // "without" adds back what a booking being moved holds itself.
+    function room(start, end, without) {
+        var a = split(start), b = split(end);
+        var free = {}, known = true;
+        for (var n = 1; n <= data.nodes.length; n++) free[n] = data.total;
+        if (!a || !b || end <= start) return { free: free, known: false };
+        var own = without ? split(without.start) : null, ownEnd = without ? without.end : null;
+        var day = a.day, slot = a.slot, guard = 0;
+        while (field(day, slot) < end && guard++ < SLOTS * 62) {
+            var here = field(day, slot);
+            var load = data.load[day];
+            if (!load) known = false;
+            for (var k = 1; k <= data.nodes.length; k++) {
+                var f = load && load[k] ? load[k][slot] : data.total;
+                if (without && without.nodes.indexOf(k) >= 0 && here >= without.start && here < ownEnd) f += without.gb;
+                free[k] = Math.min(free[k], f);
+            }
+            slot++;
+            if (slot >= SLOTS) { slot = 0; day = dayAfter(day); }
+        }
+        return { free: free, known: known };
+    }
+    function best(r) {
+        var top = 0;
+        for (var k in r.free) top = Math.max(top, r.free[k]);
+        return top;
+    }
+
+    // ── Where things are on the grid ───────────────────────────────────
+    function laneAt(x, y) {
+        var el = document.elementFromPoint(x, y);
+        return el ? el.closest('.cal-lane') : null;
+    }
+    function slotIn(lane, y) {
+        var box = lane.getBoundingClientRect();
+        return Math.max(0, Math.min(SLOTS - 1, Math.floor((y - box.top) / box.height * SLOTS)));
+    }
+    function lane(day, node) {
+        return cal.querySelector('.cal-lane[data-day="' + day + '"][data-node="' + node + '"]');
+    }
+    function box(el, a, b) {
+        el.style.top = (a / SLOTS * 100) + '%';
+        el.style.height = (Math.max(b - a, 1) / SLOTS * 100) + '%';
+    }
+
+    // Open at the working day, or near the present hour when later.
+    (function () {
+        var saved = sessionStorage.getItem('cal-scroll:' + location.pathname + location.search);
+        var hour = cal.querySelector('.cal-day').getBoundingClientRect().height / 24;
+        if (saved !== null) { scroll.scrollTop = +saved; sessionStorage.removeItem('cal-scroll:' + location.pathname + location.search); return; }
+        var line = cal.querySelector('.cal-now');
+        var h = 7;
+        if (line) h = Math.max(0, Math.min(16, Math.floor(parseFloat(line.style.top) / 100 * 24) - 2));
+        scroll.scrollTop = h * hour;
+    })();
+    // A block too narrow for its words shows only its colour.
+    function slim() {
+        cal.querySelectorAll('.cal-block').forEach(function (el) {
+            el.classList.toggle('slim', el.getBoundingClientRect().width < 36);
+        });
+    }
+    slim();
+    window.addEventListener('resize', slim);
+    // What the last change said, after the reload; splent-ui.js is
+    // deferred, so SPLENT is there only once the page has been read.
+    var told = sessionStorage.getItem('cal-told');
+    sessionStorage.removeItem('cal-told');
+    if (told) {
+        document.addEventListener('DOMContentLoaded', function () {
+            try { told = JSON.parse(told); SPLENT.notify(told.message, told.tone); } catch (e) { /* nothing to say */ }
+        });
+    }
+    function reload(message, tone) {
+        sessionStorage.setItem('cal-scroll:' + location.pathname + location.search, String(scroll.scrollTop));
+        if (message) sessionStorage.setItem('cal-told', JSON.stringify({ message: message, tone: tone || 'success' }));
+        location.reload();
+    }
+    function errorsOf(error) {
+        var body = error && error.body;
+        if (body && body.errors && body.errors.length) return body.errors;
+        return [error && error.message ? error.message : T.failed];
+    }
+    function showErrors(el, list) {
+        el.replaceChildren();
+        (list || []).forEach(function (text) {
+            var p = document.createElement('div');
+            p.textContent = text;
+            el.append(p);
+        });
+        el.hidden = !list || !list.length;
+    }
+
+    // ── The panel ──────────────────────────────────────────────────────
+    var draft = null;      // {node, start, end, el}
+    var chosen = null;     // the block whose details are shown
+
+    // The panel goes to the side away from what it is about, so the
+    // booking or the draft stays in sight.
+    function placePanel(target) {
+        panel.style.left = '';
+        panel.classList.remove('at-left');
+        if (!target || window.innerWidth < 768) return;
+        var t = target.getBoundingClientRect();
+        if (t.left + t.width / 2 > window.innerWidth / 2) {
+            panel.classList.add('at-left');
+            panel.style.left = (cal.getBoundingClientRect().left + 8) + 'px';
+        }
+    }
+    function closePanel() {
+        panel.hidden = true;
+        if (draft && draft.el) draft.el.remove();
+        draft = null;
+        if (chosen) chosen.classList.remove('selected');
+        chosen = null;
+    }
+    $('cal-panel-close').addEventListener('click', closePanel);
+    panel.querySelectorAll('[data-close-panel]').forEach(function (b) { b.addEventListener('click', closePanel); });
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !panel.hidden && !document.querySelector('.modal.show, dialog[open]')) closePanel();
+    });
+
+    var startField = $('start'), endField = $('end');
+    function sayRoom() {
+        var el = $('cal-room');
+        if (!draft) return;
+        var r = room(draft.start, draft.end);
+        var parts = data.nodes.map(function (name, i) { return name + ' ' + fmt(T.gb, { gb: Math.max(r.free[i + 1], 0) }); });
+        if (!r.known) { el.textContent = T.unknown; el.classList.remove('no-room'); }
+        else if (best(r) <= 0) { el.textContent = T.full; el.classList.add('no-room'); }
+        else { el.textContent = T.room + ' ' + parts.join(' · '); el.classList.remove('no-room'); }
+        if (draft.el) draft.el.classList.toggle('no-room', r.known && best(r) <= 0);
+        // The notebook's sizes that do not fit are marked, not taken away.
+        document.querySelectorAll('input[name="code_gb"]').forEach(function (input) {
+            var label = document.querySelector('label[for="' + input.id + '"]');
+            if (label) label.classList.toggle('opacity-50', r.known && +input.value > best(r));
+        });
+    }
+    function drawDraft() {
+        if (!draft) return;
+        var a = split(draft.start), b = split(draft.end);
+        var where = a ? lane(a.day, draft.node) : null;
+        if (!where) { if (draft.el) draft.el.remove(); draft.el = null; sayRoom(); return; }
+        if (!draft.el) {
+            draft.el = document.createElement('div');
+            draft.el.className = 'cal-pick';
+            draft.el.innerHTML = '<i class="cal-grip top" data-grip="top"></i><b></b><i class="cal-grip bottom" data-grip="bottom"></i>';
+        }
+        if (draft.el.parentNode !== where) where.append(draft.el);
+        var endSlot = b && b.day === a.day ? b.slot : SLOTS;
+        box(draft.el, a.slot, endSlot);
+        draft.el.querySelector('b').textContent = clock(a.slot) + '–' + (b && b.day === a.day ? clock(b.slot) : '…');
+        sayRoom();
+    }
+    function openDraft(node, start, end) {
+        if (chosen) chosen.classList.remove('selected');
+        chosen = null;
+        if (draft && draft.el) draft.el.remove();
+        draft = { node: node, start: start, end: end, el: null };
+        startField.value = start;
+        endField.value = end;
+        $('cal-panel-title').textContent = T.new;
+        showErrors($('cal-errors'), []);
+        view.hidden = true;
+        form.hidden = false;
+        panel.hidden = false;
+        drawDraft();
+        placePanel(draft.el);
+        document.dispatchEvent(new Event('reservations:form-sync'));
+        var first = form.querySelector('input[name="mode"]:checked') || form.querySelector('input, select');
+        if (first) first.focus({ preventScroll: true });
+    }
+    [startField, endField].forEach(function (input) {
+        input.addEventListener('change', function () {
+            if (!draft) return;
+            draft.start = startField.value;
+            draft.end = endField.value;
+            drawDraft();
+        });
+    });
+    form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var button = $('book-submit');
+        SPLENT.busy(button, true);
+        showErrors($('cal-errors'), []);
+        SPLENT.json(form.action, { method: 'POST', body: new FormData(form) })
+            .then(function (answer) { reload(answer.message, answer.tone); })
+            .catch(function (error) {
+                SPLENT.busy(button, false);
+                showErrors($('cal-errors'), errorsOf(error));
+                $('cal-errors').scrollIntoView({ block: 'nearest' });
+            });
+    });
+
+    function info(block) {
+        var d = block.dataset;
+        return {
+            id: d.id, start: d.start, end: d.end, gb: +d.gb, colour: d.colour,
+            nodes: d.nodes.split(',').map(Number), edit: !!d.edit, started: !!d.started, movable: !!d.movable
+        };
+    }
+    function openBooking(block) {
+        if (draft && draft.el) draft.el.remove();
+        draft = null;
+        if (chosen) chosen.classList.remove('selected');
+        chosen = block;
+        block.classList.add('selected');
+        var d = block.dataset, b = info(block);
+        $('cal-panel-title').textContent = d.model;
+        $('v-owner').textContent = d.owner;
+        $('v-model').textContent = d.model;
+        $('v-memory').textContent = b.nodes.length > 1 ? fmt(T.machines, { gb: b.gb, num: b.nodes.length }) : fmt(T.gb, { gb: b.gb });
+        $('v-where').textContent = d.where;
+        $('v-when').textContent = d.when;
+        $('v-note').textContent = d.note;
+        $('v-note').hidden = $('v-note-label').hidden = !d.note;
+        if ($('v-pending')) $('v-pending').hidden = d.status !== 'pending';
+        $('v-edit').hidden = $('v-actions').hidden = !b.edit;
+        showErrors($('v-errors'), []);
+        if (b.edit) {
+            $('v-start').value = b.start;
+            $('v-end').value = b.end;
+            $('v-start').disabled = b.started;
+            $('v-started-hint').hidden = !b.started;
+            var cancel = $('v-cancel');
+            cancel.action = data.cancel.replace('/0/', '/' + b.id + '/');
+            $('v-cancel-button').textContent = b.started ? T.end : T.cancel;
+            cancel.dataset.confirm = b.started ? fmt(T.ask_end, { where: d.where }) : fmt(T.ask_cancel, { where: d.where, when: d.when });
+            cancel.dataset.confirmButton = b.started ? T.end : T.cancel;
+        }
+        form.hidden = true;
+        view.hidden = false;
+        panel.hidden = false;
+        placePanel(block);
+    }
+    function reschedule(id, start, end, onFail) {
+        return SPLENT.json(data.reschedule.replace('/0/', '/' + id + '/'), { method: 'POST', body: { start: start, end: end } })
+            .then(function (answer) { reload(answer.message, answer.tone); })
+            .catch(function (error) { onFail(errorsOf(error)); });
+    }
+    $('v-save').addEventListener('click', function () {
+        if (!chosen) return;
+        var b = info(chosen), button = $('v-save');
+        SPLENT.busy(button, true);
+        reschedule(b.id, b.started ? b.start : $('v-start').value, $('v-end').value, function (list) {
+            SPLENT.busy(button, false);
+            showErrors($('v-errors'), list);
+        });
+    });
+
+    // ── Dragging ───────────────────────────────────────────────────────
+    // kind: "new" (a free space), "draft-top" / "draft-bottom" (the
+    // draft's edges), "move", "top", "bottom" (a booking or its edges).
+    var op = null;
+
+    function ghostFor(block) {
+        var g = document.createElement('div');
+        g.className = 'cal-ghost res-c' + block.dataset.colour;
+        g.style.left = block.style.left;
+        g.style.width = block.style.width;
+        g.innerHTML = '<b></b>';
+        return g;
+    }
+
+    cal.addEventListener('pointerdown', function (ev) {
+        if (ev.button !== 0 || ev.pointerType === 'touch') return;
+        var grip = ev.target.closest('[data-grip]');
+        var block = ev.target.closest('.cal-block');
+        var where = ev.target.closest('.cal-lane');
+        if (!where) return;
+        var slot = slotIn(where, ev.clientY);
+        if (grip && draft && grip.parentNode === draft.el) {
+            op = { kind: 'draft-' + grip.dataset.grip, lane: where };
+        } else if (block) {
+            var b = info(block);
+            op = { kind: 'click', block: block, b: b, lane: where, x: ev.clientX, y: ev.clientY, grab: slot };
+            if (grip && b.edit) op.kind = grip.dataset.grip;
+            else if (b.movable) op.wants = 'move';
+            if (op.kind === 'click' && !op.wants) { op.pointer = ev.pointerId; return; }
+        } else if (draft && ev.target.closest('.cal-pick')) {
+            return;
+        } else {
+            if (isPast(where.dataset.day, slot)) return;
+            closePanel();
+            op = { kind: 'new', lane: where, from: slot, a: slot, b: Math.min(slot + 2, SLOTS) };
+            draft = { node: where.dataset.node, start: field(where.dataset.day, op.a), end: field(where.dataset.day, op.b), el: null };
+            drawDraft();
+        }
+        ev.preventDefault();
+        cal.setPointerCapture(ev.pointerId);
+    });
+
+    cal.addEventListener('pointermove', function (ev) {
+        if (!op) return;
+        var y = ev.clientY;
+        if (op.kind === 'click') {
+            if (!op.wants || Math.abs(ev.clientX - op.x) + Math.abs(y - op.y) < 5) return;
+            op.kind = op.wants;
+            cal.setPointerCapture(ev.pointerId);
+        }
+        if (op.kind === 'new') {
+            var s = slotIn(op.lane, y);
+            var a = Math.min(op.from, s), b = Math.max(op.from, s) + 1;
+            if (b - a < 2) b = Math.min(SLOTS, a + 2);
+            while (a < b - 2 && isPast(op.lane.dataset.day, a)) a++;
+            draft.start = field(op.lane.dataset.day, a);
+            draft.end = field(op.lane.dataset.day, b);
+            drawDraft();
+            return;
+        }
+        if (op.kind === 'draft-top' || op.kind === 'draft-bottom') {
+            var da = split(draft.start), db = split(draft.end);
+            var s2 = slotIn(op.lane, y);
+            if (op.kind === 'draft-top') {
+                var limit = db.day === da.day ? db.slot - 2 : SLOTS - 1;
+                s2 = Math.min(s2, limit);
+                while (isPast(da.day, s2) && s2 < limit) s2++;
+                draft.start = field(da.day, s2);
+            } else {
+                draft.end = field(da.day, Math.max(s2 + 1, da.slot + 2));
+            }
+            startField.value = draft.start;
+            endField.value = draft.end;
+            drawDraft();
+            return;
+        }
+        // A booking: move it or one of its edges.
+        var b0 = op.b, sa = split(b0.start), sb = split(b0.end);
+        var start = b0.start, end = b0.end, target = op.lane;
+        if (op.kind === 'move') {
+            var over = laneAt(ev.clientX, y);
+            if (over) target = op.target = over;
+            else target = op.target || op.lane;
+            var length = (sb.day === sa.day ? sb.slot : SLOTS + sb.slot) - sa.slot;
+            var first = Math.max(0, Math.min(SLOTS - length, slotIn(target, y) - (op.grab - sa.slot)));
+            start = field(target.dataset.day, first);
+            end = field(target.dataset.day, first + length);
+        } else if (op.kind === 'top') {
+            var lim = sb.day === sa.day ? sb.slot - 2 : SLOTS - 1;
+            var t2 = Math.min(slotIn(op.lane, y), lim);
+            while (isPast(op.lane.dataset.day, t2) && t2 < lim) t2++;
+            start = field(op.lane.dataset.day, t2);
+        } else {
+            var e2 = slotIn(op.lane, y) + 1;
+            var lowest = op.lane.dataset.day === sa.day ? sa.slot + 2 : 1;
+            if (b0.started) {
+                var n = split(data.now);
+                if (n.day === op.lane.dataset.day) lowest = Math.max(lowest, n.slot + 1);
+            }
+            end = field(op.lane.dataset.day, Math.max(e2, lowest));
+        }
+        op.start = start;
+        op.end = end;
+        if (!op.ghost) {
+            op.ghost = ghostFor(op.block);
+            op.block.classList.add('dragging');
+            document.body.classList.add(op.kind === 'move' ? 'cal-dragging' : 'cal-resizing');
+        }
+        var ga = split(start), gb = split(end);
+        var home = op.kind === 'move' ? target : op.lane;
+        var top = ga.day === home.dataset.day ? ga.slot : 0;
+        var bottom = gb.day === home.dataset.day ? gb.slot : SLOTS;
+        if (op.ghost.parentNode !== home) home.append(op.ghost);
+        box(op.ghost, top, bottom);
+        op.ghost.querySelector('b').textContent = clock(ga.slot) + '–' + clock(gb.day === ga.day ? gb.slot : (gb.slot === 0 ? SLOTS : gb.slot));
+        var r = room(start, end, b0);
+        var fits = b0.started
+            ? b0.nodes.every(function (k) { return r.free[k] >= b0.gb; })
+            : b0.nodes.every(function (k) { return r.free[k] >= b0.gb; }) || best(r) >= b0.gb;
+        op.ghost.classList.toggle('no-room', r.known && !fits);
+    });
+
+    function endDrag(ev, cancelled) {
+        if (!op) return;
+        var o = op;
+        op = null;
+        document.body.classList.remove('cal-dragging', 'cal-resizing');
+        if (o.kind === 'click') {
+            if (!cancelled) openBooking(o.block);
+            return;
+        }
+        if (o.kind === 'new' || o.kind === 'draft-top' || o.kind === 'draft-bottom') {
+            if (cancelled && o.kind === 'new') { closePanel(); return; }
+            openDraft(draft.node, draft.start, draft.end);
+            return;
+        }
+        function undo() {
+            if (o.ghost) o.ghost.remove();
+            o.block.classList.remove('dragging');
+        }
+        if (cancelled || !o.ghost || (o.start === o.b.start && o.end === o.b.end)) { undo(); if (!o.ghost && !cancelled) openBooking(o.block); return; }
+        reschedule(o.b.id, o.start, o.end, function (list) {
+            undo();
+            SPLENT.notify(list.join(' '), 'danger');
+        });
+    }
+    cal.addEventListener('pointerup', function (ev) { endDrag(ev, false); });
+    cal.addEventListener('pointercancel', function (ev) { endDrag(ev, true); });
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && op) endDrag(ev, true);
+        if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList && ev.target.classList.contains('cal-block')) {
+            ev.preventDefault();
+            openBooking(ev.target);
+        }
+    });
+})();
+</script>
+{% endblock %}

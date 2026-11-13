@@ -2,9 +2,7 @@ from splent_framework.seeders.BaseSeeder import BaseSeeder
 
 
 class SplentFeatureReservationsSeeder(BaseSeeder):
-    def run(self):
-        data = [
-            # Create any Model object you want to make seed
-        ]
+    """Nothing to seed: bookings are made by people."""
 
-        self.seed(data)
+    def run(self):
+        self.seed([])

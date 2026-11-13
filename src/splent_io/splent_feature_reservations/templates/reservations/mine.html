@@ -1,0 +1,24 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('My bookings') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+    <div>
+        <h1 class="h2 mb-1"><b>{{ _('My bookings') }}</b></h1>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
+</div>
+
+<h2 class="h5 mb-3">{{ _('Upcoming and running') }}</h2>
+{% if upcoming %}
+    {% with rows=upcoming, actions=true, show_owner=false %}{% include "reservations/_table.html" %}{% endwith %}
+{% else %}
+    <p class="text-muted mb-4">{{ _('None.') }}</p>
+{% endif %}
+
+{% if past %}
+<h2 class="h5 mt-4 mb-3">{{ _('Earlier') }}</h2>
+    {% with rows=past, actions=false, show_owner=false %}{% include "reservations/_table.html" %}{% endwith %}
+{% endif %}
+{% endblock %}
