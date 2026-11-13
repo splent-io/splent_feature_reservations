@@ -769,3 +769,6 @@ msgstr "Anteriores"
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html
 msgid "Starting now"
 msgstr "Empezar ya"
+
+msgid "Book again"
+msgstr "Volver a reservar"

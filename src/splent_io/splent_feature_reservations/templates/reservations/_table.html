@@ -1,10 +1,11 @@
-{# rows: list of reservations; actions: show cancel/end buttons.
+{# rows: list of reservations; actions: show cancel/end buttons; again: a
+   button that opens the form with the same booking from the next half hour.
    row_entry(r), when another feature provides it, returns {url, label} for a
    button that opens what the booking runs (lab_sessions: its session). #}
 <div class="table-responsive">
 <table class="table table-hover align-middle">
     <thead class="table-dark">
-        <tr>{% if show_owner %}<th>{{ _('Person') }}</th>{% endif %}<th>{{ _('Model') }}</th><th>{{ _('Machine') }}</th><th>{{ _('When') }}</th><th>{{ _('Status') }}</th>{% if actions %}<th class="text-end"></th>{% endif %}</tr>
+        <tr>{% if show_owner %}<th>{{ _('Person') }}</th>{% endif %}<th>{{ _('Model') }}</th><th>{{ _('Machine') }}</th><th>{{ _('When') }}</th><th>{{ _('Status') }}</th>{% if actions or again %}<th class="text-end"></th>{% endif %}</tr>
     </thead>
     <tbody>
     {% for r in rows %}
@@ -27,7 +28,9 @@
                 {% set steps = extend_options.get(r.id, []) if extend_options is defined else [] %}
                 {% if steps %}
                 <div class="dropdown">
-                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ _('Extend') }}</button>
+                    {# Fixed, so that the menu floats over the page instead of making the
+                       table's own scroll box grow. #}
+                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{ _('Extend') }}</button>
                     <form method="POST" action="{{ url_for('reservations.extend', reservation_id=r.id) }}" class="dropdown-menu dropdown-menu-end">
                         {{ action_form.csrf_token }}
                         <input type="hidden" name="back" value="{{ request.path }}">
@@ -48,6 +51,16 @@
                 </form>
                 {% endif %}
                 </div>
+            </td>
+            {% endif %}
+            {% if again and not actions %}
+            <td class="text-end text-nowrap">
+                {% if r.mode == 'code' %}
+                {% set same = url_for('reservations.new', mode='code', code_gb=r.memory_gb, minutes=(r.hours * 60)|round|int, note=r.note or none) %}
+                {% else %}
+                {% set same = url_for('reservations.new', model=r.model, gb=r.memory_gb, minutes=(r.hours * 60)|round|int, note=r.note or none) %}
+                {% endif %}
+                <a class="btn btn-outline-primary btn-sm" href="{{ same }}">{{ _('Book again') }}</a>
             </td>
             {% endif %}
         </tr>

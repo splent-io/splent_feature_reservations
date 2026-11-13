@@ -19,6 +19,6 @@
 
 {% if past %}
 <h2 class="h5 mt-4 mb-3">{{ _('Earlier') }}</h2>
-    {% with rows=past, actions=false, show_owner=false %}{% include "reservations/_table.html" %}{% endwith %}
+    {% with rows=past, actions=false, again=true, show_owner=false %}{% include "reservations/_table.html" %}{% endwith %}
 {% endif %}
 {% endblock %}

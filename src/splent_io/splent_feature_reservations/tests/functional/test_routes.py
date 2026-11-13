@@ -9,6 +9,7 @@ import pytest
 from splent_framework.db import db
 from splent_framework.helpers.test_helpers_auth import login
 from splent_io.splent_feature_auth.models import User
+from splent_io.splent_feature_reservations import timeutil
 from splent_io.splent_feature_reservations.models import (
     CANCELLED,
     CONFIRMED,
@@ -1187,3 +1188,41 @@ def test_the_form_offers_to_start_now_for_a_while(test_client):
         assert f'data-minutes="{minutes}"' in html and f">{label}</button>" in html
     # The calendar's panel picks the times on the grid: no buttons there.
     assert 'id="quick-times"' not in test_client.get("/calendar").get_data(as_text=True)
+
+
+def _earlier(client, owner_id, mode="model", model="Qwen/Qwen3-8B", gb=40):
+    with client.application.app_context():
+        r = Reservation(
+            user_id=owner_id,
+            model=model,
+            memory_gb=gb,
+            mode=mode,
+            nodes="1",
+            note="tests",
+            start=_utc_naive(-timedelta(hours=5)),
+            end=_utc_naive(-timedelta(hours=3)),
+        )
+        db.session.add(r)
+        db.session.commit()
+        return r.id
+
+
+def test_an_earlier_booking_can_be_booked_again(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    _earlier(test_client, uid)
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    assert "/book?" in html and "minutes=120" in html
+    assert "model=Qwen%2FQwen3-8B" in html or "model=Qwen/Qwen3-8B" in html
+
+
+def test_book_again_fills_the_form_as_long_as_before(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get(
+        "/book?mode=code&code_gb=60&minutes=120&note=again"
+    ).get_data(as_text=True)
+    start = timeutil.next_half_hour()
+    end = start + timedelta(hours=2)
+    assert end.strftime(timeutil.FIELD_FORMAT) in html
+    assert "again</textarea>" in html

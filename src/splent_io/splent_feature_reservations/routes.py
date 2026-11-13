@@ -191,6 +191,10 @@ def new():
     if asked and asked > timeutil.now():
         start = timeutil.to_local(asked)
     end = start + timedelta(hours=4)
+    # «Book again» from an earlier booking: as long as that one was.
+    minutes = request.args.get("minutes", type=int)
+    if minutes and 30 <= minutes <= 60 * 24 * 31:
+        end = start + timedelta(minutes=minutes)
     asked_end = timeutil.parse_field(request.args.get("end", ""))
     if asked_end and timeutil.to_local(asked_end) > start:
         end = timeutil.to_local(asked_end)
@@ -206,6 +210,7 @@ def new():
         form.model_pick.data = known.get(asked_model.lower(), OTHER)
         form.model.data = "" if asked_model.lower() in known else asked_model
     form.memory_gb.data = request.args.get("gb", "")
+    form.note.data = request.args.get("note", "")[:500]
     return _form_page(form)
 
 
