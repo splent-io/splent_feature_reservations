@@ -21,12 +21,14 @@
             <td class="text-nowrap">{{ nodes_label(r.node_list) }}</td>
             <td class="text-nowrap">{{ pretty(r.start) }}<br>→ {{ pretty(r.end) }} <span class="small text-muted">({{ '%g' % (r.hours|round(1)) }} h)</span></td>
             <td class="text-end text-nowrap">
-                <form method="POST" action="{{ url_for('reservations.admin_approve', reservation_id=r.id) }}" class="d-inline">
+                <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                <form method="POST" action="{{ url_for('reservations.admin_approve', reservation_id=r.id) }}" class="m-0">
                     {{ action_form.csrf_token }}<button class="btn btn-success btn-sm" type="submit">{{ _('Approve') }}</button>
                 </form>
-                <form method="POST" action="{{ url_for('reservations.admin_reject', reservation_id=r.id) }}" class="d-inline">
+                <form method="POST" action="{{ url_for('reservations.admin_reject', reservation_id=r.id) }}" class="m-0">
                     {{ action_form.csrf_token }}<button class="btn btn-outline-danger btn-sm" type="submit">{{ _('Reject') }}</button>
                 </form>
+                </div>
             </td>
         </tr>
     {% endfor %}

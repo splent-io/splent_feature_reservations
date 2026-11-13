@@ -82,7 +82,7 @@
 
     <fieldset class="mb-3" id="for-code">
         <div class="form-label fw-semibold" id="code-gb-label">{{ _('Memory for your notebook') }}</div>
-        <div class="btn-group flex-wrap" role="radiogroup" aria-labelledby="code-gb-label">
+        <div class="d-flex flex-wrap gap-2" role="radiogroup" aria-labelledby="code-gb-label">
         {% for gb in code_sizes %}
             <input class="btn-check" type="radio" name="code_gb" id="code-gb-{{ gb }}" value="{{ gb }}"{% if form.code_gb.data == gb|string %} checked{% endif %}>
             <label class="btn btn-outline-primary" for="code-gb-{{ gb }}">{% if loop.last %}{{ _('Whole machine (%(gb)s GB)', gb=gb) }}{% else %}{{ gb }} GB{% endif %}</label>

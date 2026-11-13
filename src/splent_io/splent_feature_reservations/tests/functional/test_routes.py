@@ -1106,3 +1106,64 @@ def test_the_calendar_marks_what_the_viewer_can_drag(test_client):
         + 400
     ]
     assert "can-edit" in block_mine and "can-edit" not in block_theirs
+
+
+# -- everyone's bookings ----------------------------------------------------
+
+
+def test_everyone_sees_every_booking_and_whose_it_is(test_client):
+    ada = _make_user(test_client, "ada@us.es")
+    eve = _make_user(test_client, "eve@us.es")
+    _future(test_client, ada)
+    _future(test_client, eve, nodes="2")
+    login(test_client, "ada@us.es", "test1234")
+    response = test_client.get("/bookings")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "ada@us.es" in html and "eve@us.es" in html
+    # Nobody gets someone else's buttons there.
+    assert "End now" not in html and ">Cancel<" not in html
+    test_client.get("/logout")
+
+
+def test_everyone_needs_an_account(test_client):
+    response = test_client.get("/bookings")
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_cancelled_bookings_are_not_in_everyone(test_client):
+    eve = _make_user(test_client, "eve@us.es")
+    _make_user(test_client, "ada@us.es")
+    _future(test_client, eve, status="cancelled")
+    login(test_client, "ada@us.es", "test1234")
+    assert "eve@us.es" not in test_client.get("/bookings").get_data(as_text=True)
+    test_client.get("/logout")
+
+
+def test_the_calendar_says_whose_booking_it_is(test_client):
+    eve = _make_user(test_client, "eve@us.es")
+    _make_user(test_client, "ada@us.es")
+    _future(test_client, eve)
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/calendar?week=" + _utc_naive(timedelta(days=1)).date().isoformat()).get_data(as_text=True)
+    assert 'data-owner="eve@us.es"' in html
+    test_client.get("/logout")
+
+
+def test_an_entry_button_comes_from_another_feature(test_client):
+    """A feature can put a button on a booking's row (row_entry)."""
+    ada = _make_user(test_client, "ada@us.es")
+    _future(test_client, ada)
+    app = test_client.application
+
+    def row_entry(r):
+        return {"url": f"/enter/{r.id}", "label": "Go in"}
+
+    app.jinja_env.globals["row_entry"] = row_entry
+    try:
+        login(test_client, "ada@us.es", "test1234")
+        assert "/enter/" in test_client.get("/my-bookings").get_data(as_text=True)
+    finally:
+        app.jinja_env.globals.pop("row_entry", None)
+        test_client.get("/logout")

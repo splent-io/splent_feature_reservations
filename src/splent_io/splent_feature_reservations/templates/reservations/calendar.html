@@ -75,7 +75,7 @@
                      tabindex="0" role="button"
                      data-id="{{ b.r.id }}" data-start="{{ b.start_field }}" data-end="{{ b.end_field }}"
                      data-gb="{{ b.gb }}" data-nodes="{{ b.r.nodes }}" data-colour="{{ b.colour }}"
-                     data-owner="{{ b.r.owner_name }}" data-model="{{ b.r.model }}" data-status="{{ b.r.status }}"
+                     data-owner="{{ b.r.user.email if b.r.user else b.r.owner_name }}" data-model="{{ b.r.model }}" data-status="{{ b.r.status }}"
                      data-where="{{ nodes_label(b.r.node_list) }}" data-when="{{ pretty(b.r.start) }} → {{ pretty(b.r.end) }}"
                      data-memory="{{ b.r.memory_gb }}" data-note="{{ b.r.note or '' }}"
                      {% if b.edit %}data-edit="1"{% endif %} {% if b.started %}data-started="1"{% endif %} {% if movable %}data-movable="1"{% endif %}

@@ -77,6 +77,15 @@ def _register_menu():
         match="reservations.mine",
     )
     register_menu_item(
+        "reservations_everyone",
+        _l("Everyone's bookings"),
+        endpoint="reservations.everyone",
+        icon="users",
+        section="main",
+        order=35,
+        match="reservations.everyone",
+    )
+    register_menu_item(
         "reservations_help",
         _l("Rules"),
         endpoint="reservations.help",

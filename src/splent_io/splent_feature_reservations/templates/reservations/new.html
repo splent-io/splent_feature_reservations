@@ -12,7 +12,7 @@
 <form method="POST" action="{{ url_for('reservations.new') }}" novalidate>
     {{ form.csrf_token }}
 {% include "reservations/_booking_fields.html" %}
-    <div class="mt-4">
+    <div class="mt-4 d-flex flex-wrap align-items-center gap-2">
         <button class="btn btn-primary" type="submit" id="book-submit">{{ _('Book') }}</button>
         <a class="btn btn-link" href="{{ url_for('reservations.calendar') }}">{{ _('See the calendar') }}</a>
     </div>

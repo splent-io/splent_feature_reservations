@@ -398,6 +398,19 @@ def help():
     )
 
 
+@reservations_bp.route("/bookings", methods=["GET"])
+@login_required
+def everyone():
+    """Everyone's bookings that are on or still to come, and whose they are:
+    the lab shares the machines, so everybody sees who has them."""
+    return render_template(
+        "reservations/everyone.html",
+        upcoming=reservations.upcoming(),
+        now=timeutil.now(),
+        **_common(),
+    )
+
+
 @reservations_bp.route("/admin/bookings", methods=["GET"])
 @role_required(*ADMIN_ROLES)
 def admin_pending():

@@ -1,4 +1,6 @@
-{# rows: list of reservations; actions: show cancel/end buttons #}
+{# rows: list of reservations; actions: show cancel/end buttons.
+   row_entry(r), when another feature provides it, returns {url, label} for a
+   button that opens what the booking runs (lab_sessions: its session). #}
 <div class="table-responsive">
 <table class="table table-hover align-middle">
     <thead class="table-dark">
@@ -19,9 +21,12 @@
             </td>
             {% if actions %}
             <td class="text-end text-nowrap">
+                <div class="d-inline-flex flex-wrap justify-content-end align-items-center gap-2">
+                {% set enter = row_entry(r) if row_entry is defined else none %}
+                {% if enter %}<a class="btn btn-primary btn-sm" href="{{ enter.url }}">{{ enter.label }}</a>{% endif %}
                 {% set steps = extend_options.get(r.id, []) if extend_options is defined else [] %}
                 {% if steps %}
-                <div class="dropdown d-inline">
+                <div class="dropdown">
                     <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ _('Extend') }}</button>
                     <form method="POST" action="{{ url_for('reservations.extend', reservation_id=r.id) }}" class="dropdown-menu dropdown-menu-end">
                         {{ action_form.csrf_token }}
@@ -31,12 +36,13 @@
                 </div>
                 {% endif %}
                 {% if r.is_live and (now is not defined or r.end > now) %}
-                <form method="POST" action="{{ url_for('reservations.cancel', reservation_id=r.id) }}" class="d-inline">
+                <form method="POST" action="{{ url_for('reservations.cancel', reservation_id=r.id) }}" class="m-0">
                     {{ action_form.csrf_token }}
                     <input type="hidden" name="back" value="{{ request.path }}">
                     <button class="btn btn-outline-danger btn-sm" type="submit">{% if now is defined and r.start <= now %}{{ _('End now') }}{% else %}{{ _('Cancel') }}{% endif %}</button>
                 </form>
                 {% endif %}
+                </div>
             </td>
             {% endif %}
         </tr>
