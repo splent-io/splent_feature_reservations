@@ -1246,3 +1246,44 @@ def test_a_model_on_some_machine_is_marked_downloaded(test_client, monkeypatch):
     )
     assert registry.cached_where() == {"qwen/qwen3-8b": [2], "other/x": []}
     assert registry.cached_models() == {"qwen/qwen3-8b", "other/x"}
+
+
+# -- the form asks first when, then what and how much ----------------------
+
+
+def test_the_room_needs_an_account(test_client):
+    response = test_client.get("/book/room")
+    assert response.status_code in (302, 401)
+
+
+def test_the_room_answers_free_memory_and_no_one_s_name(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client, gb=100)
+    start, end = _slot()
+    data = test_client.get(f"/book/room?start={start}&end={end}").get_json()
+    assert data["free"] == [10, 110] and data["whole"] == 110
+    assert data["names"] == ["Spark 1", "Spark 2"] and data["errors"] == []
+    assert "ada" not in str(data)
+
+
+def test_the_room_says_when_the_times_are_wrong(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    start, end = _slot()
+    data = test_client.get(f"/book/room?start={end}&end={start}").get_json()
+    assert data["errors"] and data["free"] == []
+    assert test_client.get("/book/room").get_json()["errors"]
+
+
+def test_the_form_starts_with_the_times(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/book").get_data(as_text=True)
+    assert (
+        html.index('id="start"')
+        < html.index('name="mode"')
+        < html.index('name="model_pick"')
+    )
+    assert 'id="book-room"' in html and 'id="book-where"' in html
+    assert "/book/room" in html

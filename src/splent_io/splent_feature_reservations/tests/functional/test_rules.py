@@ -395,8 +395,9 @@ def test_the_week_draws_time_down_and_memory_across(app):
 
 
 def test_the_week_puts_side_by_side_what_runs_at_once(app):
-    ok(book(user(), at(17, 10), at(17, 14), gb=40))
-    ok(book(user("bea@us.es"), at(17, 11), at(17, 12), gb=30))
+    ok(book(user(), at(17, 10), at(17, 14), gb=40))  # Spark 1
+    ok(book(user("dani@us.es"), at(17, 10), at(17, 14), gb=100))  # Spark 2
+    ok(book(user("bea@us.es"), at(17, 11), at(17, 12), gb=30))  # back to Spark 1
     blocks = ReservationService().week(datetime(2026, 11, 16).date())[1]["lanes"][1]
     lefts = sorted(b["left"] for b in blocks)
     assert lefts == [0, pytest.approx(40 / 110 * 100)]
@@ -675,20 +676,23 @@ def test_the_warning_window_is_configurable(app, test_app, monkeypatch):
 # -- sharing the memory ----------------------------------------------------
 
 
-def test_small_bookings_share_a_machine(app):
+def test_bookings_at_once_are_spread_and_then_share(app):
     people = [user(f"p{i}@us.es") for i in range(3)]
     rs = [ok(book(p, at(17, 10), at(17, 12), gb=36)) for p in people]
-    assert [r.nodes for r in rs] == ["1", "1", "1"]
-    assert ReservationService().free_gb(at(17, 10), at(17, 12)) == {1: 2, 2: 110}
+    assert [r.nodes for r in rs] == ["1", "2", "1"]
+    assert ReservationService().free_gb(at(17, 10), at(17, 12)) == {1: 38, 2: 74}
 
 
-def test_the_tightest_fit_keeps_the_big_gap_whole(app):
-    ok(book(user(), at(17, 10), at(17, 12), gb=20))  # Spark 1: 90 free
-    ok(book(user("bea@us.es"), at(17, 10), at(17, 12), gb=100))  # only Spark 2 has 110
-    # 20 fits in both (90 and 10 free): the tighter one, Spark 2.
-    assert ok(book(user("cris@us.es"), at(17, 10), at(17, 12), gb=10)).nodes == "2"
-    # Spark 1 still has its 90 for something big.
-    assert ok(book(user("dani@us.es"), at(17, 10), at(17, 12), gb=90)).nodes == "1"
+def test_the_load_goes_to_the_machine_with_most_room(app):
+    assert ok(book(user(), at(17, 10), at(17, 12), gb=20)).nodes == "1"
+    # 110 free on Spark 2 against 90 on Spark 1.
+    assert ok(book(user("bea@us.es"), at(17, 10), at(17, 12), gb=30)).nodes == "2"
+    # 90 against 80.
+    assert ok(book(user("cris@us.es"), at(17, 10), at(17, 12), gb=10)).nodes == "1"
+    # 80 against 80: between equals the first.
+    assert ok(book(user("dani@us.es"), at(17, 10), at(17, 12), gb=80)).nodes == "1"
+    # What fits on one machine only goes there, however full.
+    assert ok(book(user("eva@us.es"), at(17, 10), at(17, 12), gb=80)).nodes == "2"
 
 
 def test_between_equals_the_first_machine(app):
@@ -704,9 +708,10 @@ def test_the_whole_machine_fills_it(app):
 def test_memory_is_counted_at_its_peak_not_added_up(app):
     # 60 from 10 to 11 and 60 from 11 to 12 never coincide: 50 more fits
     # from 10 to 12 on the same machine.
-    ok(book(user(), at(17, 10), at(17, 11), gb=60))
-    ok(book(user("bea@us.es"), at(17, 11), at(17, 12), gb=60))
-    assert ok(book(user("cris@us.es"), at(17, 10), at(17, 12), gb=50)).nodes == "1"
+    ok(book(user("dani@us.es"), at(17, 10), at(17, 12), gb=60))  # Spark 1
+    assert ok(book(user(), at(17, 10), at(17, 11), gb=60)).nodes == "2"
+    assert ok(book(user("bea@us.es"), at(17, 11), at(17, 12), gb=60)).nodes == "2"
+    assert ReservationService().free_gb(at(17, 10), at(17, 12)) == {1: 50, 2: 50}
 
 
 # -- notebooks (code on the GPU) -------------------------------------------
@@ -734,8 +739,10 @@ def test_a_notebook_only_takes_the_sizes_offered(app, gb):
 
 
 def test_notebooks_and_models_share_a_machine(app):
-    ok(book(user(), at(17, 10), at(17, 12), gb=64, mode="code"))
-    assert ok(book(user("bea@us.es"), at(17, 10), at(17, 12), gb=40)).nodes == "1"
+    ok(book(user("dani@us.es"), at(17, 10), at(17, 12), gb=100))  # Spark 1
+    r = ok(book(user(), at(17, 10), at(17, 12), gb=64, mode="code"))
+    assert r.nodes == "2"
+    assert ok(book(user("bea@us.es"), at(17, 10), at(17, 12), gb=40)).nodes == "2"
 
 
 def test_the_code_sizes_end_with_the_whole_machine(app, test_app, monkeypatch):
@@ -829,7 +836,8 @@ def test_now_by_node_adds_up_what_runs_now(app):
 
 
 def test_fit_says_why_not(app):
-    assert services._fit(40, 1, {1: 50, 2: 45}) == ([2], [])
+    assert services._fit(40, 1, {1: 50, 2: 45}) == ([1], [])
+    assert services._fit(40, 1, {1: 45, 2: 50}) == ([2], [])
     assert services._fit(40, 2, {1: 50, 2: 45}) == ([1, 2], [])
     nodes, errors = services._fit(60, 1, {1: 50, 2: 45})
     assert nodes == [] and "50 GB" in errors[0]
@@ -992,3 +1000,22 @@ def test_missing_over_and_cancelled_bookings_do_not_move(app):
     gone = put(ada, at(17, 10), at(17, 12), status=CANCELLED)
     outcome, _r, errors = move(gone, ada, at(18, 10), at(18, 12))
     assert outcome == "gone" and "ya no está activa" in errors[0]
+
+
+# -- what the form shows while the times are chosen -------------------------
+
+
+def test_the_room_says_what_each_machine_has_free(app):
+    ok(book(user("dani@us.es"), at(17, 10), at(17, 12), gb=100))
+    room = ReservationService().room(user(), at(17, 11), at(17, 13))
+    assert room["free"] == [10, 110] and room["whole"] == 110
+    assert room["errors"] == [] and len(room["names"]) == 2
+    assert "dani" not in str(room)
+
+
+def test_the_room_says_what_is_wrong_with_the_times(app):
+    ada = user()
+    room = ReservationService().room(ada, at(17, 12), at(17, 11))
+    assert room["errors"] and room["free"] == []
+    room = ReservationService().room(ada, None, None)
+    assert room["errors"] and room["free"] == []

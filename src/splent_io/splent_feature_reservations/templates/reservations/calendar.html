@@ -105,11 +105,9 @@
 
     <form id="cal-form" method="POST" action="{{ url_for('reservations.new') }}" novalidate hidden>
         <div class="p-body">
-            <div class="p-room" id="cal-room" aria-live="polite"></div>
             <div class="alert alert-danger py-2 small" id="cal-errors" role="alert" hidden></div>
             {{ form.csrf_token }}
             {% include "reservations/_booking_fields.html" %}
-            <p class="form-text mb-0">{{ _('It goes to the machine where it fits best.') }}</p>
         </div>
         <footer>
             <button class="btn btn-primary" type="submit" id="book-submit">{{ _('Book') }}</button>
@@ -165,9 +163,6 @@
     "cancel": url_for('reservations.cancel', reservation_id=0),
     "text": {
         "new": _("New booking"),
-        "room": _("Free for all that time:"),
-        "full": _("No machine has memory free for all that time."),
-        "unknown": _("Outside this week: the form checks it when you book."),
         "gb": _("%(gb)s GB", gb="{gb}"),
         "machines": _("%(gb)s GB on each of %(num)s machines", gb="{gb}", num="{num}"),
         "cancel": _("Cancel booking"),
@@ -343,20 +338,15 @@
     });
 
     var startField = $('start'), endField = $('end');
+    // The draft turns red where nothing fits; what each machine has free
+    // and where the booking goes are said by the booking fields themselves,
+    // from the server (reservations.room).
     function sayRoom() {
-        var el = $('cal-room');
         if (!draft) return;
         var r = room(draft.start, draft.end);
-        var parts = data.nodes.map(function (name, i) { return name + ' ' + fmt(T.gb, { gb: Math.max(r.free[i + 1], 0) }); });
-        if (!r.known) { el.textContent = T.unknown; el.classList.remove('no-room'); }
-        else if (best(r) <= 0) { el.textContent = T.full; el.classList.add('no-room'); }
-        else { el.textContent = T.room + ' ' + parts.join(' · '); el.classList.remove('no-room'); }
         if (draft.el) draft.el.classList.toggle('no-room', r.known && best(r) <= 0);
-        // The notebook's sizes that do not fit are marked, not taken away.
-        document.querySelectorAll('input[name="code_gb"]').forEach(function (input) {
-            var label = document.querySelector('label[for="' + input.id + '"]');
-            if (label) label.classList.toggle('opacity-50', r.known && +input.value > best(r));
-        });
+        // A drag sets the fields without an input event: ask again.
+        document.dispatchEvent(new Event('reservations:form-sync'));
     }
     function drawDraft() {
         if (!draft) return;

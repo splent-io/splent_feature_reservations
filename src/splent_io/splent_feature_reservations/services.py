@@ -192,12 +192,17 @@ def _on_the_half_hour(moment) -> bool:
 
 def _fit(share, needed, free) -> tuple[list[int], list[str]]:
     """The machines for something that holds ``share`` GB on each of
-    ``needed`` of them, given the memory ``free`` on each: the tightest fit
-    first, so the big gaps stay whole for big models; between equals the
-    first machine (the last serves the shared model)."""
+    ``needed`` of them, given the memory ``free`` on each.
+
+    The load is spread: the machine with most room first, so two bookings
+    at the same time land on different machines and do not share one GPU
+    while the other sits idle. Between equals the first machine (the last
+    serves the shared model). The price is that a whole machine is free
+    less often; whoever needs one sees it in the calendar and on the form
+    before booking."""
     fitting = [n for n in sorted(free) if free[n] >= share]
     if len(fitting) >= needed:
-        return sorted(sorted(fitting, key=lambda n: (free[n] - share, n))[:needed]), []
+        return sorted(sorted(fitting, key=lambda n: (-free[n], n))[:needed]), []
     if needed == 1:
         return [], [
             _(
@@ -246,6 +251,29 @@ class ReservationService(BaseService):
         return {
             n: whole - peak_gb(bookings, n, start, end)
             for n in range(1, len(node_names()) + 1)
+        }
+
+    def room(self, user, start, end) -> dict:
+        """What the booking form shows while the times are chosen: the
+        memory each machine has free for all of [start, end), and what is
+        wrong with the times themselves. Free memory only, never whose."""
+        names = node_names()
+        if start is None or end is None:
+            return {
+                "names": names,
+                "whole": node_memory_gb(),
+                "free": [],
+                "errors": [_("Say when it starts and when it ends.")],
+            }
+        errors = _time_errors(start, end, is_admin(user), timeutil.now())
+        free = self.free_gb(start, end) if end > start else {}
+        return {
+            "names": names,
+            "whole": node_memory_gb(),
+            "free": [max(free.get(n, 0), 0) for n in range(1, len(names) + 1)]
+            if free
+            else [],
+            "errors": errors,
         }
 
     def now_by_node(self) -> dict[int, dict]:

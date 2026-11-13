@@ -214,6 +214,16 @@ def new():
     return _form_page(form)
 
 
+@reservations_bp.route("/book/room", methods=["GET"])
+@login_required
+def room():
+    """The memory each machine has free between ``start`` and ``end``, so
+    the form can say, while the times are chosen, what fits and where."""
+    start = timeutil.parse_field(request.args.get("start", ""))
+    end = timeutil.parse_field(request.args.get("end", ""))
+    return jsonify(reservations.room(current_user, start, end))
+
+
 def _form_context(form) -> dict:
     """What the booking fields need, on the form page and in the calendar."""
     return {

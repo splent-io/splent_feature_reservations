@@ -1,7 +1,10 @@
-{# The booking fields, on the form page and in the calendar's panel: the
-   kind of booking, the model or the notebook's memory, the times and a note.
-   The page puts the <form>, its CSRF token and the button (#book-submit)
-   around them. #}
+{# The booking fields, on the form page and in the calendar's panel, in the
+   order a person decides: when, then what, then how much. As soon as the
+   times are chosen the form asks the server how much memory each machine
+   has free for all of them (reservations.room), marks what does not fit
+   then, and says which machine the booking will go to: the one with most
+   room, as the service does. The page puts the <form>, its CSRF token and
+   the button (#book-submit) around them. #}
 <style nonce="{{ csp_nonce() }}">
 .res-mode { cursor: pointer; }
 .res-mode:has(input:checked) { border-color: var(--s-primary) !important; background: var(--s-primary-soft); }
@@ -21,7 +24,47 @@
 .models .tag.is-cached { background: #e6f4ea; color: #1e6b34; }
 .models .tag.is-many { background: #fff4e5; color: #8a4b00; }
 .models .other-field { padding: 0 1rem .8rem 2.75rem; }
+.models li.is-tight label { opacity: .55; }
+.models .tag.is-tight { background: #fdecea; color: #a1261b; }
+.models .tag.is-tight { display: none; }
+.models li.is-tight .tag.is-tight { display: inline; }
+#for-code label.is-tight { opacity: .5; }
+.book-step { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--s-muted, #6c757d); margin: 0 0 .5rem; }
+.room-line { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; min-height: 1.5rem; margin-top: .6rem; font-size: .875rem; }
+.room-line .room-node { display: inline-flex; align-items: center; gap: .45rem; font-variant-numeric: tabular-nums; }
+.room-line .room-bar { width: 4.5rem; height: .4rem; border-radius: 999px; background: var(--s-subtle, #e9ecef); overflow: hidden; }
+.room-line .room-bar > i { display: block; height: 100%; background: var(--s-primary, #0061eb); }
+.room-line.is-bad { color: var(--bs-danger, #b3261e); }
+.book-where { min-height: 1.5rem; font-weight: 600; }
+.book-where.is-bad { color: var(--bs-danger, #b3261e); }
 </style>
+    <div class="mb-4" id="book-when">
+    <p class="book-step">{{ _('1 · When') }}</p>
+    {% if quick_steps is defined %}
+    {# For those who only want to try it a while: from the half hour under
+       way until at least that much later. #}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="quick-times" data-now="{{ clock_now }}">
+        <span class="fw-semibold me-1">{{ _('Starting now') }}</span>
+        {% for minutes in quick_steps %}
+        <button class="btn btn-sm btn-outline-primary" type="button" data-minutes="{{ minutes }}" aria-pressed="false">{{ reservations_step_label(minutes) }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="row g-3">
+        <div class="col-sm-6">
+            {{ form.start.label(class="form-label fw-semibold") }}
+            {{ form.start(class="form-control") }}
+        </div>
+        <div class="col-sm-6">
+            {{ form.end.label(class="form-label fw-semibold") }}
+            {{ form.end(class="form-control") }}
+        </div>
+    </div>
+
+    <div class="room-line" id="book-room" aria-live="polite"></div>
+    </div>
+
+    <p class="book-step">{{ _('2 · What and how much') }}</p>
     <div class="mb-3">
         <div class="form-label fw-semibold">{{ form.mode.label.text }}</div>
         <div class="row g-2">
@@ -44,13 +87,14 @@
             {% for name, gb in suggestions %}
             {% set n = ((gb + node_memory - 1) // node_memory) %}
             {% set org, _sep, short = name.rpartition('/') %}
-            <li>
+            <li data-gb="{{ gb }}">
                 <label>
                     <input type="radio" name="model_pick" value="{{ name }}"{% if picked == name %} checked{% endif %}>
                     <span class="who"><span class="name">{{ short }}</span>{% if org %}<span class="org">{{ org }}</span>{% endif %}</span>
                     <span class="needs">
                         <span class="tag">{{ _('%(gb)s GB of RAM', gb=gb) }}</span>
                         {% if n > 1 %}<span class="tag is-many">{{ _('%(num)s machines', num=n) }}</span>{% endif %}
+                        <span class="tag is-tight">{{ _('no room then') }}</span>
                         {% if name|lower in cached %}<span class="tag is-cached" title="{{ _('Already on the machines: it starts in a minute or so') }}">{{ _('downloaded') }}</span>{% endif %}
                     </span>
                 </label>
@@ -93,26 +137,7 @@
         <div class="form-text">{{ _('The machine is shared: others can use the memory you do not book, and the GPU is shared in time. Take the whole machine to have it to yourself.') }}</div>
     </fieldset>
 
-    {% if quick_steps is defined %}
-    {# For those who only want to try it a while: from the half hour under
-       way until at least that much later. #}
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="quick-times" data-now="{{ clock_now }}">
-        <span class="fw-semibold me-1">{{ _('Starting now') }}</span>
-        {% for minutes in quick_steps %}
-        <button class="btn btn-sm btn-outline-primary" type="button" data-minutes="{{ minutes }}" aria-pressed="false">{{ reservations_step_label(minutes) }}</button>
-        {% endfor %}
-    </div>
-    {% endif %}
-    <div class="row g-3 mb-3">
-        <div class="col-sm-6">
-            {{ form.start.label(class="form-label fw-semibold") }}
-            {{ form.start(class="form-control") }}
-        </div>
-        <div class="col-sm-6">
-            {{ form.end.label(class="form-label fw-semibold") }}
-            {{ form.end(class="form-control") }}
-        </div>
-    </div>
+    <div class="book-where mb-3" id="book-where" aria-live="polite"></div>
 
     <div class="mb-3">
         {{ form.note.label(class="form-label fw-semibold") }}
@@ -151,7 +176,7 @@
         var byHand = !code && (p === null || p === OTHER);
         var name = typed ? typed.value.trim() : '';
         var ok = !GATE || !byHand || (name !== '' && last.model === name && last.ok === true);
-        button.disabled = !ok;
+        button.disabled = !ok || !roomAllows();
     }
     document.addEventListener('reservations:model-check', function (e) {
         last = e.detail || {model: null, ok: null};
@@ -163,8 +188,148 @@
         show(forModel, !code);
         show(forCode, code);
         if (!code && picked() !== null) show(other, picked() === OTHER);
+        if (typeof judge === 'function' && R) judge(); else gate();
+    }
+    // ── Room: what each machine has free for the whole of the times ────
+    // The server answers with the free memory per machine; the choice of a
+    // machine is the service's own (the one with most room), repeated here
+    // only to say it before booking. The service decides again on POST.
+    var ROOM_URL = {{ url_for('reservations.room')|tojson }};
+    var T = {
+        free: {{ _('Free then:')|tojson }},
+        of: {{ _('%(free)s of %(whole)s GB', free='{free}', whole='{whole}')|tojson }},
+        goes: {{ _('It goes to %(where)s, the machine with most room then.', where='{where}')|tojson }},
+        goesMany: {{ _('It goes to %(where)s: it needs %(num)s machines.', where='{where}', num='{num}')|tojson }},
+        tight: {{ _('It does not fit then: no machine has %(gb)s GB free. Try other times or less memory.', gb='{gb}')|tojson }},
+        tightMany: {{ _('It does not fit then: it needs %(gb)s GB free on %(num)s machines. Try other times.', gb='{gb}', num='{num}')|tojson }},
+        noRoom: {{ _('No room then at all.')|tojson }},
+        and: {{ _(' and ')|tojson }}
+    };
+    var fmt = function (text, values) {
+        return text.replace(/\{(\w+)\}/g, function (m, k) { return values[k]; });
+    };
+    var startField = document.getElementById('start'), endField = document.getElementById('end');
+    var roomEl = document.getElementById('book-room'), whereEl = document.getElementById('book-where');
+    var R = null, asking = 0, roomTimer = null, verdict = null;
+    function wanted() {
+        // How much memory the choice holds, or null while it is not known.
+        var checked = document.querySelector('input[name="mode"]:checked');
+        if (checked && checked.value === 'code') {
+            var c = document.querySelector('input[name="code_gb"]:checked');
+            return c ? +c.value : null;
+        }
+        var p = picked();
+        if (p !== null && p !== OTHER) {
+            var li = document.querySelector('input[name="model_pick"]:checked').closest('li');
+            return li && li.dataset.gb ? +li.dataset.gb : null;
+        }
+        var hand = document.getElementById('memory_gb');
+        if (hand && !hand.disabled && +hand.value > 0) return +hand.value;
+        var name = typed ? typed.value.trim() : '';
+        return last.ok && last.model === name && last.gb ? +last.gb : null;
+    }
+    function plan(gb) {
+        // As services._fit: ceil(gb / whole) machines holding an equal
+        // share each, the ones with most room first, between equals the first.
+        var needed = Math.ceil(gb / R.whole);
+        if (needed < 1 || needed > R.free.length) return { nodes: [], needed: needed, share: gb };
+        var share = Math.ceil(gb / needed);
+        var fitting = R.free.map(function (f, i) { return { free: f, n: i + 1 }; })
+            .filter(function (x) { return x.free >= share; })
+            .sort(function (a, b) { return b.free - a.free || a.n - b.n; });
+        if (fitting.length < needed) return { nodes: [], needed: needed, share: share };
+        return { nodes: fitting.slice(0, needed).map(function (x) { return x.n; }).sort(), needed: needed, share: share };
+    }
+    function roomAllows() {
+        if (!R) return true;  // not asked yet, or the server did not answer
+        if (R.errors.length) return false;
+        return !verdict || verdict.nodes.length > 0;
+    }
+    function drawRoom() {
+        if (!roomEl) return;
+        roomEl.innerHTML = '';
+        roomEl.classList.remove('is-bad');
+        if (!R) return;
+        if (R.errors.length) {
+            roomEl.classList.add('is-bad');
+            roomEl.textContent = R.errors.join(' ');
+            return;
+        }
+        if (Math.max.apply(null, R.free) <= 0) roomEl.classList.add('is-bad');
+        var lead = document.createElement('span');
+        lead.className = 'fw-semibold';
+        lead.textContent = Math.max.apply(null, R.free) <= 0 ? T.noRoom : T.free;
+        roomEl.append(lead);
+        R.free.forEach(function (f, i) {
+            var node = document.createElement('span');
+            node.className = 'room-node';
+            var name = document.createElement('b');
+            name.textContent = R.names[i];
+            var bar = document.createElement('span');
+            bar.className = 'room-bar';
+            bar.setAttribute('aria-hidden', 'true');
+            var fill = document.createElement('i');
+            fill.style.width = Math.round(100 * f / R.whole) + '%';
+            bar.append(fill);
+            var text = document.createElement('span');
+            text.textContent = fmt(T.of, { free: f, whole: R.whole });
+            node.append(name, bar, text);
+            roomEl.append(node);
+        });
+    }
+    function judge() {
+        // Marks the models and the notebook's sizes that do not fit then
+        // (marked, not taken away) and says where the choice would go.
+        var known = R && !R.errors.length;
+        document.querySelectorAll('.models li[data-gb]').forEach(function (li) {
+            li.classList.toggle('is-tight', !!known && plan(+li.dataset.gb).nodes.length === 0);
+        });
+        document.querySelectorAll('input[name="code_gb"]').forEach(function (input) {
+            var label = document.querySelector('label[for="' + input.id + '"]');
+            if (label) label.classList.toggle('is-tight', !!known && plan(+input.value).nodes.length === 0);
+        });
+        var gb = wanted();
+        verdict = known && gb ? plan(gb) : null;
+        if (whereEl) {
+            whereEl.classList.remove('is-bad');
+            whereEl.textContent = '';
+            if (verdict && verdict.nodes.length) {
+                var names = verdict.nodes.map(function (n) { return R.names[n - 1]; });
+                whereEl.textContent = verdict.needed > 1
+                    ? fmt(T.goesMany, { where: names.join(T.and), num: verdict.needed })
+                    : fmt(T.goes, { where: names[0] });
+            } else if (verdict) {
+                whereEl.classList.add('is-bad');
+                whereEl.textContent = verdict.needed > 1
+                    ? fmt(T.tightMany, { gb: verdict.share, num: verdict.needed })
+                    : fmt(T.tight, { gb: verdict.share });
+            }
+        }
         gate();
     }
+    function askRoom() {
+        clearTimeout(roomTimer);
+        roomTimer = setTimeout(function () {
+            if (!startField || !endField) return;
+            var mine = ++asking;
+            var q = '?start=' + encodeURIComponent(startField.value) + '&end=' + encodeURIComponent(endField.value);
+            fetch(ROOM_URL + q, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) { if (mine === asking) { R = data; drawRoom(); judge(); } })
+                .catch(function () { if (mine === asking) { R = null; drawRoom(); judge(); } });
+        }, 200);
+    }
+    [startField, endField].forEach(function (i) {
+        if (!i) return;
+        ['input', 'change'].forEach(function (kind) { i.addEventListener(kind, askRoom); });
+    });
+    document.querySelectorAll('input[name="code_gb"]').forEach(function (r) { r.addEventListener('change', judge); });
+    var handGb = document.getElementById('memory_gb');
+    if (handGb) handGb.addEventListener('input', judge);
+    document.addEventListener('reservations:model-check', judge);
+    document.addEventListener('reservations:form-sync', askRoom);
+    askRoom();
+
     if (typed) typed.addEventListener('input', gate);
     document.querySelectorAll('input[name="mode"]').forEach(function (r) { r.addEventListener('change', sync); });
     document.querySelectorAll('input[name="model_pick"]').forEach(function (r) {

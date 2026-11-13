@@ -14,7 +14,7 @@ slot is free, a pop-up offers its owner more time (``layout.scripts``).
 from flask_babel import lazy_gettext as _l
 from splent_framework.blueprints.base_blueprint import create_blueprint
 from splent_framework.hooks.template_hooks import register_template_hook
-from splent_framework.nav.menu_registry import register_menu_item
+from splent_framework.nav.menu_registry import register_menu_item, register_menu_section
 from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_reservations.registry import (  # noqa: F401  (the API other features use)
@@ -55,6 +55,10 @@ def _pending_count():
 
 
 def _register_menu():
+    # What is the person's own (their bookings, sessions, storage) goes
+    # apart from what is the lab's, right under it. lab_sessions and
+    # lab_storage register the same section, so it is there with any of them.
+    register_menu_section("mine", _l("My space"), 150)
     register_menu_item(
         "reservations_calendar",
         _l("Calendar"),
@@ -78,8 +82,8 @@ def _register_menu():
         _l("My bookings"),
         endpoint="reservations.mine",
         icon="list",
-        section="main",
-        order=30,
+        section="mine",
+        order=10,
         match="reservations.mine",
     )
     register_menu_item(
