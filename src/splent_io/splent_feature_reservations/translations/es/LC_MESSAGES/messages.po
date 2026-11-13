@@ -457,9 +457,6 @@ msgstr "%(gb)s GB de RAM"
 msgid "%(num)s machines"
 msgstr "%(num)s equipos"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:54
-msgid "cached"
-msgstr "en caché"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:62
 msgid "Another from Hugging Face…"
@@ -772,3 +769,25 @@ msgstr "Empezar ya"
 
 msgid "Book again"
 msgstr "Volver a reservar"
+
+msgid "downloaded"
+msgstr "descargado"
+
+msgid "Already on the machines: it starts in a minute or so"
+msgstr "Ya está en las máquinas: arranca en un minuto o así"
+
+msgid ""
+"«downloaded»: already on the machines, it starts in a minute or so. The "
+"rest are downloaded when the booking starts, which takes a few minutes the"
+" first time."
+msgstr ""
+"«descargado»: ya está en las máquinas y arranca en un minuto o así. Los "
+"demás se descargan cuando empieza la reserva, lo que la primera vez tarda "
+"unos minutos."
+
+msgid ""
+"Every model is downloaded when the booking starts, which takes a few "
+"minutes the first time."
+msgstr ""
+"Cada modelo se descarga cuando empieza la reserva, lo que la primera vez "
+"tarda unos minutos."

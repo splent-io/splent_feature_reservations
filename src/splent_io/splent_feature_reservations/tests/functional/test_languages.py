@@ -29,7 +29,6 @@ def test_the_calendar_in_english(in_english):
         "Free now",
         "110 GB free to book",
         "My bookings",
-        "Rules",
     ):
         assert text in html, text
     for text in (
@@ -53,7 +52,6 @@ def test_the_calendar_in_spanish(test_client):
         "Libre ahora",
         "110 GB libres para reservar",
         "Mis reservas",
-        "Normas",
     ):
         assert text in html, text
     assert "Previous" not in html

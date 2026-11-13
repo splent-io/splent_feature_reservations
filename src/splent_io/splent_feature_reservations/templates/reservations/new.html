@@ -5,6 +5,8 @@
 {% block content %}
 <div class="mb-4">
     <h1 class="h2 mb-1"><b>{{ _('Book') }}</b></h1>
+    {# The rules in one line, where they matter, rather than a page of their own. #}
+    <p class="text-muted small mb-0">{{ _('Half an hour at least, on the hour or half past, up to %(num)s days ahead.', num=config.RESERVATIONS_HORIZON_DAYS) }} {{ _('%(num)s bookings at a time at most.', num=config.RESERVATIONS_MAX_ACTIVE) }}{% if approval == 'long' %} {{ _('Over %(hours)s h or every machine: an administrator approves them.', hours=max_auto) }}{% elif approval == 'always' %} {{ _('An administrator approves them.') }}{% endif %}</p>
 </div>
 
 <div class="row">

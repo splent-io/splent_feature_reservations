@@ -19,6 +19,7 @@ from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_reservations.registry import (  # noqa: F401  (the API other features use)
     cached_models,
+    cached_where,
     model_suggestions,
     register_cached_models,
     register_model_resolver,
@@ -84,15 +85,6 @@ def _register_menu():
         section="main",
         order=35,
         match="reservations.everyone",
-    )
-    register_menu_item(
-        "reservations_help",
-        _l("Rules"),
-        endpoint="reservations.help",
-        icon="help-circle",
-        section="main",
-        order=90,
-        match="reservations.help",
     )
     register_menu_item(
         "reservations_admin",

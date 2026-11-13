@@ -51,7 +51,7 @@
                     <span class="needs">
                         <span class="tag">{{ _('%(gb)s GB of RAM', gb=gb) }}</span>
                         {% if n > 1 %}<span class="tag is-many">{{ _('%(num)s machines', num=n) }}</span>{% endif %}
-                        {% if name|lower in cached %}<span class="tag is-cached">{{ _('cached') }}</span>{% endif %}
+                        {% if name|lower in cached %}<span class="tag is-cached" title="{{ _('Already on the machines: it starts in a minute or so') }}">{{ _('downloaded') }}</span>{% endif %}
                     </span>
                 </label>
             </li>
@@ -64,6 +64,8 @@
                 <div id="model-other" class="other-field">{{ form.model(class="form-control", **{"aria-label": form.model.label.text}) }}</div>
             </li>
         </ul>
+        {% if cached %}<div class="form-text">{{ _('«downloaded»: already on the machines, it starts in a minute or so. The rest are downloaded when the booking starts, which takes a few minutes the first time.') }}</div>
+        {% else %}<div class="form-text">{{ _('Every model is downloaded when the booking starts, which takes a few minutes the first time.') }}</div>{% endif %}
         {% else %}
         <div id="model-other">
             {{ form.model.label(class="form-label fw-semibold") }}

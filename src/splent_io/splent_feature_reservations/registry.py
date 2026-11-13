@@ -6,7 +6,8 @@
   ``(None, why not)``. With one registered, nobody types the RAM: it comes
   from the model, and a model it does not know cannot be booked.
 - ``register_cached_models(func)``: ``func()`` returns the names already in
-  the machines' shared cache, which start without downloading anything.
+  the machines' shared cache, which start without downloading anything: a
+  list, or a dict of each name and the machines (numbers) that have it.
 """
 
 _suggestions = []
@@ -52,8 +53,20 @@ def resolve_model(name: str):
     return None, None
 
 
-def cached_models() -> set[str]:
-    out = set()
+def cached_where() -> dict[str, list[int]]:
+    """Each cached model (lowercase) and the machines that have it, when the
+    feature that knows says so (an empty list when it does not)."""
+    out = {}
     for func in _cached:
-        out |= {n.lower() for n in (func() or [])}
+        found = func() or []
+        pairs = found.items() if isinstance(found, dict) else ((n, []) for n in found)
+        for name, nodes in pairs:
+            where = out.setdefault(str(name).lower(), [])
+            where.extend(n for n in nodes or [] if n not in where)
+    for where in out.values():
+        where.sort()
     return out
+
+
+def cached_models() -> set[str]:
+    return set(cached_where())

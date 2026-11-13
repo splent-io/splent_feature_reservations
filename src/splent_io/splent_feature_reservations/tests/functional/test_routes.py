@@ -629,7 +629,7 @@ def test_a_pick_from_the_list_wins_over_what_was_typed(test_client, monkeypatch)
     row = form.split('value="acme/listed"', 1)[1].split("</li>", 1)[0]
     assert '<span class="name">listed</span><span class="org">acme</span>' in row
     assert '<span class="tag">24 GB de RAM</span>' in row
-    assert '<span class="tag is-cached">en caché</span>' in row
+    assert 'class="tag is-cached"' in row and ">descargado</span>" in row
     assert "<option" not in form
     _post(test_client, model_pick="acme/listed", model="something/else", memory_gb="24")
     with test_client.application.app_context():
@@ -1226,3 +1226,23 @@ def test_book_again_fills_the_form_as_long_as_before(test_client):
     end = start + timedelta(hours=2)
     assert end.strftime(timeutil.FIELD_FORMAT) in html
     assert "again</textarea>" in html
+
+
+def test_the_rules_are_on_the_form_and_not_in_the_menu(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/book").get_data(as_text=True)
+    assert 'href="/rules"' not in html
+    assert (
+        "reservas a la vez como mucho" in html or "bookings at a time at most" in html
+    )
+
+
+def test_a_model_on_some_machine_is_marked_downloaded(test_client, monkeypatch):
+    from splent_io.splent_feature_reservations import registry
+
+    monkeypatch.setattr(
+        registry, "_cached", [lambda: {"Qwen/Qwen3-8B": [2]}, lambda: ["Other/X"]]
+    )
+    assert registry.cached_where() == {"qwen/qwen3-8b": [2], "other/x": []}
+    assert registry.cached_models() == {"qwen/qwen3-8b", "other/x"}
