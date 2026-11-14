@@ -1032,3 +1032,77 @@ def test_the_room_says_what_is_wrong_with_the_times(app):
     assert room["errors"] and room["free"] == []
     room = ReservationService().room(ada, None, None)
     assert room["errors"] and room["free"] == []
+
+
+# -- modes that always wait, and the word that a booking waits --------------
+
+
+def test_a_mode_listed_for_approval_always_waits(app, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "RESERVATIONS_APPROVAL_MODES", " Code ")
+    ada = user()
+    assert ok(book(ada, at(17, 10), at(17, 11), mode="code")).status == PENDING
+    assert ok(book(ada, at(18, 10), at(18, 11))).status == CONFIRMED
+
+
+def test_without_modes_listed_code_is_like_any_booking(app):
+    assert ok(book(user(), at(17, 10), at(17, 11), mode="code")).status == CONFIRMED
+
+
+def test_administrators_confirm_their_own_code_bookings(app, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "RESERVATIONS_APPROVAL_MODES", "code")
+    boss = user("boss@us.es", role="admin")
+    assert ok(book(boss, at(17, 10), at(17, 11), mode="code")).status == CONFIRMED
+
+
+def test_an_approved_code_booking_moved_stays_approved(app, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "RESERVATIONS_APPROVAL_MODES", "code")
+    ada, boss = user(), user("boss@us.es", role="admin")
+    r = ok(book(ada, at(17, 10), at(17, 11), mode="code"))
+    ReservationService().approve(r.id, boss)
+    assert move(r, ada, at(17, 12), at(17, 13))[0] == "moved"
+    assert r.status == CONFIRMED
+
+
+@pytest.fixture
+def told(test_app):
+    from splent_io.splent_feature_reservations.signals import reservation_pending
+
+    heard = []
+
+    def listen(sender, reservation, **kwargs):
+        heard.append(reservation)
+
+    reservation_pending.connect(listen, test_app)
+    yield heard
+    reservation_pending.disconnect(listen, test_app)
+
+
+def test_a_booking_that_waits_is_announced_once(app, told):
+    ada = user()
+    ok(book(ada, at(17, 10), at(17, 11)))
+    assert told == []
+    r = ok(book(ada, at(18, 10), at(22, 10)))
+    assert told == [r]
+
+
+def test_a_move_that_makes_a_booking_wait_is_announced(app, told):
+    ada = user()
+    r = ok(book(ada, at(17, 10), at(17, 12)))
+    move(r, ada, at(17, 10), at(21, 10))
+    assert told == [r]
+    move(r, ada, at(17, 10), at(21, 11))  # still waiting: no new word
+    assert told == [r]
+
+
+def test_a_listener_that_fails_does_not_stop_the_booking(app, test_app):
+    from splent_io.splent_feature_reservations.signals import reservation_pending
+
+    def broken(sender, **kwargs):
+        raise RuntimeError("down")
+
+    reservation_pending.connect(broken, test_app)
+    try:
+        r = ok(book(user(), at(18, 10), at(22, 10)))
+    finally:
+        reservation_pending.disconnect(broken, test_app)
+    assert r.status == PENDING and r.id

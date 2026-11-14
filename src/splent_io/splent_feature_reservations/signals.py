@@ -1,8 +1,18 @@
-"""Bookings go with the account they belong to."""
+"""Bookings go with the account they belong to.
 
-from splent_framework.signals.signal_utils import connect_signal
+``reservation-pending``
+    Sent after a booking is committed waiting for an administrator (made
+    that way, or moved into it), with ``reservation``. Nothing to write: a
+    receiver tells someone (the alerts feature mails the administrators).
+"""
+
+from splent_framework.signals.signal_utils import connect_signal, define_signal
 
 from splent_io.splent_feature_reservations.models import Reservation
+
+reservation_pending = define_signal(
+    "reservation-pending", "splent_feature_reservations"
+)
 
 
 @connect_signal("user-deleting", "splent_feature_reservations")

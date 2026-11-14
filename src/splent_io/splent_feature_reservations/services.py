@@ -53,8 +53,16 @@ def approval_mode() -> str:
     return mode if mode in APPROVAL_MODES else "never"
 
 
+def approval_modes() -> set[str]:
+    """The booking modes that always wait (RESERVATIONS_APPROVAL_MODES)."""
+    raw = str(current_app.config.get("RESERVATIONS_APPROVAL_MODES", "") or "")
+    return {m.strip().lower() for m in raw.split(",") if m.strip()}
+
+
 def needs_approval(r, node_count) -> bool:
     """Whether a booking by someone who is not an administrator waits."""
+    if getattr(r, "mode", None) and r.mode in approval_modes():
+        return True
     mode = approval_mode()
     if mode == "always":
         return True
@@ -494,6 +502,8 @@ class ReservationService(BaseService):
         r.note = (note or "").strip()[:500]
         db.session.add(r)
         db.session.commit()
+        if r.status == PENDING:
+            _announce_pending(r)
         return r, []
 
     def cancel(self, reservation_id, user):
@@ -578,6 +588,9 @@ class ReservationService(BaseService):
                 memory_gb=r.memory_gb,
                 start=start,
                 end=end,
+                # An approved booking keeps its approval for its mode; one
+                # still waiting goes on waiting wherever it moves.
+                mode=None if started or r.decided_by_id else r.mode,
             )
             waits = needs_approval(shape, len(names))
             if waits and started:
@@ -589,11 +602,14 @@ class ReservationService(BaseService):
             status = PENDING if waits else CONFIRMED
         r.start, r.end = start, end
         r.nodes = ",".join(str(n) for n in nodes)
+        waiting = status == PENDING and r.status != PENDING
         if status != r.status:
             r.status = status
             r.decided_at = None
             r.decided_by_id = None
         db.session.commit()
+        if waiting:
+            _announce_pending(r)
         return "moved", r, []
 
     # -- extending -------------------------------------------------------
@@ -692,6 +708,17 @@ class ReservationService(BaseService):
         r.decided_by_id = admin.id
         db.session.commit()
         return r
+
+
+def _announce_pending(r):
+    """Tell whoever listens (a mail to the administrators) that ``r`` waits.
+    A receiver that fails never undoes the booking."""
+    from splent_io.splent_feature_reservations.signals import reservation_pending
+
+    try:
+        reservation_pending.send(current_app._get_current_object(), reservation=r)
+    except Exception:
+        current_app.logger.exception("reservation-pending receiver failed")
 
 
 def suggested_start() -> datetime:

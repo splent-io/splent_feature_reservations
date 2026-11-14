@@ -49,7 +49,7 @@ models     = ["Reservation"]
 commands   = ["upcoming"]
 hooks      = []
 services   = ["ReservationService"]
-signals    = []
+signals    = ["reservation-pending"]
 translations = ["es"]
 docker     = []
 
@@ -59,7 +59,7 @@ upcoming = { usage = "", help = "List pending and confirmed bookings that have n
 [tool.splent.contract.requires]
 features = ["auth"]
 features_optional = ["public"]
-env_vars = ["RESERVATIONS_APPROVAL", "RESERVATIONS_CODE_SIZES", "RESERVATIONS_NODES", "RESERVATIONS_TIMEZONE"]
+env_vars = ["RESERVATIONS_APPROVAL", "RESERVATIONS_APPROVAL_MODES", "RESERVATIONS_CODE_SIZES", "RESERVATIONS_NODES", "RESERVATIONS_TIMEZONE"]
 signals  = ["user-deleting"]
 
 [tool.splent.contract.extensible]
@@ -73,6 +73,7 @@ routes    = true
 RESERVATIONS_NODES = "Spark 1,Spark 2"
 RESERVATIONS_NODE_MEMORY_GB = "110"
 RESERVATIONS_APPROVAL = "never"
+RESERVATIONS_APPROVAL_MODES = ""
 RESERVATIONS_MAX_AUTO_HOURS = "72"
 RESERVATIONS_HORIZON_DAYS = "30"
 RESERVATIONS_MAX_ACTIVE = "2"

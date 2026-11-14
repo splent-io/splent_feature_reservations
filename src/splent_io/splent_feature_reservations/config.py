@@ -22,6 +22,9 @@ RESERVATIONS_APPROVAL
     need every machine;
     ``always``: every booking.
     Any other value is read as ``never``.
+RESERVATIONS_APPROVAL_MODES
+    Comma-separated booking modes (``model``, ``code``) that always wait for
+    an administrator, whatever RESERVATIONS_APPROVAL says. Default empty.
 RESERVATIONS_MAX_AUTO_HOURS
     With RESERVATIONS_APPROVAL=long, the longest booking confirmed at once.
     Default 72.
@@ -62,6 +65,7 @@ def inject_config(app):
             "RESERVATIONS_CODE_SIZES": os.getenv("RESERVATIONS_CODE_SIZES", "16,32,64"),
             "RESERVATIONS_CODE_MIN_GB": _int("RESERVATIONS_CODE_MIN_GB", 8),
             "RESERVATIONS_APPROVAL": _approval(),
+            "RESERVATIONS_APPROVAL_MODES": os.getenv("RESERVATIONS_APPROVAL_MODES", ""),
             "RESERVATIONS_MAX_AUTO_HOURS": _int("RESERVATIONS_MAX_AUTO_HOURS", 72),
             "RESERVATIONS_HORIZON_DAYS": _int("RESERVATIONS_HORIZON_DAYS", 30),
             "RESERVATIONS_MAX_ACTIVE": _int("RESERVATIONS_MAX_ACTIVE", 2),
