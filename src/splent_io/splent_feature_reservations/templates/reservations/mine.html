@@ -16,7 +16,6 @@
 {% else %}
     <div class="empty-state mb-4">
         <p class="empty-state__title">{{ _('You have nothing booked.') }}</p>
-        <p class="empty-state__text">{{ _('Choose when, then the model and how much memory: the portal finds the machine with most room.') }}</p>
         <div class="empty-state__actions">
             <a class="btn btn-primary btn-sm" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
             <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('reservations.calendar') }}">{{ _('See the calendar') }}</a>

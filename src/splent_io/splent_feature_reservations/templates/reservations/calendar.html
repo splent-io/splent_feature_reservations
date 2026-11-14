@@ -7,7 +7,7 @@
 <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
     <div>
         <h1 class="h2 mb-1"><b>{{ _('Calendar') }}</b></h1>
-        <p class="text-muted mb-0">{{ _('Each machine is shared: a booking takes the memory it needs and the rest stays free for others. Drag over a free space to book it; drag your own bookings or their edges to change them.') }}</p>
+        <p class="text-muted small mb-0">{{ _('Drag over a free space to book it.') }}</p>
     </div>
     <a class="btn btn-primary" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
 </div>
@@ -139,7 +139,6 @@
                     </div>
                 </div>
                 <p class="form-text" id="v-started-hint" hidden>{{ _('It has started: only its end can change.') }}</p>
-                <p class="form-text mb-0">{{ _('You can also drag it in the calendar, or drag its edges.') }}</p>
             </div>
         </div>
         <footer id="v-actions" hidden>

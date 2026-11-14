@@ -112,8 +112,6 @@
                 <div id="model-other" class="other-field">{{ form.model(class="form-control", **{"aria-label": form.model.label.text}) }}</div>
             </li>
         </ul>
-        {% if cached %}<div class="form-text">{{ _('«downloaded»: already on the machines, it starts in a minute or so. The rest are downloaded when the booking starts, which takes a few minutes the first time.') }}</div>
-        {% else %}<div class="form-text">{{ _('Every model is downloaded when the booking starts, which takes a few minutes the first time.') }}</div>{% endif %}
         {% else %}
         <div id="model-other">
             {{ form.model.label(class="form-label fw-semibold") }}
@@ -138,7 +136,6 @@
             <label class="btn btn-outline-primary" for="code-gb-{{ gb }}">{% if loop.last %}{{ _('Whole machine (%(gb)s GB)', gb=gb) }}{% else %}{{ gb }} GB{% endif %}</label>
         {% endfor %}
         </div>
-        <div class="form-text">{{ _('The machine is shared: others can use the memory you do not book, and the GPU is shared in time. Take the whole machine to have it to yourself.') }}</div>
     </fieldset>
 
     <div class="book-where mb-3" id="book-where" aria-live="polite"></div>
@@ -202,10 +199,10 @@
     var T = {
         free: {{ _('Free then:')|tojson }},
         of: {{ _('%(free)s of %(whole)s GB', free='{free}', whole='{whole}')|tojson }},
-        goes: {{ _('It goes to %(where)s, the machine with most room then.', where='{where}')|tojson }},
-        goesMany: {{ _('It goes to %(where)s: it needs %(num)s machines.', where='{where}', num='{num}')|tojson }},
-        tight: {{ _('It does not fit then: no machine has %(gb)s GB free. Try other times or less memory.', gb='{gb}')|tojson }},
-        tightMany: {{ _('It does not fit then: it needs %(gb)s GB free on %(num)s machines. Try other times.', gb='{gb}', num='{num}')|tojson }},
+        goes: {{ _('It goes to %(where)s.', where='{where}')|tojson }},
+        goesMany: {{ _('It goes to %(where)s (%(num)s machines).', where='{where}', num='{num}')|tojson }},
+        tight: {{ _('Does not fit: no machine has %(gb)s GB free.', gb='{gb}')|tojson }},
+        tightMany: {{ _('Does not fit: it needs %(gb)s GB free on %(num)s machines.', gb='{gb}', num='{num}')|tojson }},
         noRoom: {{ _('No room then at all.')|tojson }},
         and: {{ _(' and ')|tojson }}
     };

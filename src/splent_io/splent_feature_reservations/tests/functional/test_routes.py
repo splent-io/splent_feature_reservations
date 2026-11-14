@@ -1228,14 +1228,13 @@ def test_book_again_fills_the_form_as_long_as_before(test_client):
     assert "again</textarea>" in html
 
 
-def test_the_rules_are_on_the_form_and_not_in_the_menu(test_client):
+def test_the_form_does_not_recite_the_rules(test_client):
     _make_user(test_client, "ada@us.es")
     login(test_client, "ada@us.es", "test1234")
     html = test_client.get("/book").get_data(as_text=True)
     assert 'href="/rules"' not in html
-    assert (
-        "reservas a la vez como mucho" in html or "bookings at a time at most" in html
-    )
+    assert "reservas a la vez como mucho" not in html
+    assert "bookings at a time at most" not in html
 
 
 def test_a_model_on_some_machine_is_marked_downloaded(test_client, monkeypatch):

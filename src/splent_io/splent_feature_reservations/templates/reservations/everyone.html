@@ -5,8 +5,7 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
     <div>
-        <h1 class="h2 mb-1"><b>{{ _("Everyone's bookings") }}</b></h1>
-        <p class="text-muted mb-0">{{ _('Who has the machines now and who has booked them next.') }}</p>
+        <h1 class="h2 mb-0"><b>{{ _("Everyone's bookings") }}</b></h1>
     </div>
     <a class="btn btn-primary" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
 </div>
@@ -15,7 +14,6 @@
 {% else %}
     <div class="empty-state">
         <p class="empty-state__title">{{ _('Nobody has booked the machines.') }}</p>
-        <p class="empty-state__text">{{ _('All their memory is free: book it now or later.') }}</p>
         <div class="empty-state__actions">
             <a class="btn btn-primary btn-sm" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
         </div>

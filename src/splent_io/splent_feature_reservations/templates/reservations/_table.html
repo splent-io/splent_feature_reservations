@@ -44,7 +44,7 @@
                 <form method="POST" action="{{ url_for('reservations.cancel', reservation_id=r.id) }}" class="m-0"
                       data-confirm-tone="danger" data-confirm-title="{{ _('Cancel booking') }}"
                       data-confirm-button="{{ _('End now') if started else _('Cancel booking') }}"
-                      data-confirm="{{ _('The booking on %(where)s will end now and its memory will be free for others.', where=where) if started else _('The booking on %(where)s (%(when)s) will be cancelled.', where=where, when=pretty_range(r.start, r.end)) }}">
+                      data-confirm="{{ _('The booking on %(where)s ends now.', where=where) if started else _('The booking on %(where)s (%(when)s) will be cancelled.', where=where, when=pretty_range(r.start, r.end)) }}">
                     {{ action_form.csrf_token }}
                     <input type="hidden" name="back" value="{{ request.path }}">
                     <button class="btn btn-outline-danger btn-sm" type="submit">{% if started %}{{ _('End now') }}{% else %}{{ _('Cancel') }}{% endif %}</button>

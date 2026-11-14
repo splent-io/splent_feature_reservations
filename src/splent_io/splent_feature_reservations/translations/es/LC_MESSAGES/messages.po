@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-13 23:21+0000\n"
+"POT-Creation-Date: 2026-11-13 23:53+0000\n"
 "PO-Revision-Date: 2026-11-13 14:08+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -36,13 +36,13 @@ msgstr "Calendario"
 #: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:10
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:12
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:113
-#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:11
-#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:20
+#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:10
+#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:18
 #: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:10
-#: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:21
+#: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:20
 #: src/splent_io/splent_feature_reservations/templates/reservations/new.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/new.html:7
-#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:18
+#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:19
 msgid "Book"
 msgstr "Reservar"
 
@@ -504,84 +504,49 @@ msgstr "descargado"
 msgid "Another from Hugging Face…"
 msgstr "Otro de Hugging Face…"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:115
-msgid ""
-"«downloaded»: already on the machines, it starts in a minute or so. The "
-"rest are downloaded when the booking starts, which takes a few minutes "
-"the first time."
-msgstr ""
-"«descargado»: ya está en las máquinas y arranca en un minuto o así. Los "
-"demás se descargan cuando empieza la reserva, lo que la primera vez tarda"
-" unos minutos."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:116
-msgid ""
-"Every model is downloaded when the booking starts, which takes a few "
-"minutes the first time."
-msgstr ""
-"Cada modelo se descarga cuando empieza la reserva, lo que la primera vez "
-"tarda unos minutos."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:134
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:132
 msgid "Memory for your notebook"
 msgstr "Memoria para tu cuaderno"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:138
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:136
 #, python-format
 msgid "Whole machine (%(gb)s GB)"
 msgstr "Equipo entero (%(gb)s GB)"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:141
-msgid ""
-"The machine is shared: others can use the memory you do not book, and the"
-" GPU is shared in time. Take the whole machine to have it to yourself."
-msgstr ""
-"El equipo se comparte: otros pueden usar la memoria que no reserves, y la"
-" GPU se reparte en el tiempo. Coge el equipo entero para tenerlo solo "
-"para ti."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:203
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:200
 msgid "Free then:"
 msgstr "Libre entonces:"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:204
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:201
 #, python-format
 msgid "%(free)s of %(whole)s GB"
 msgstr "%(free)s de %(whole)s GB"
 
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:202
+#, python-format
+msgid "It goes to %(where)s."
+msgstr "Irá a %(where)s."
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:203
+#, python-format
+msgid "It goes to %(where)s (%(num)s machines)."
+msgstr "Irá a %(where)s (%(num)s equipos)."
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:204
+#, python-format
+msgid "Does not fit: no machine has %(gb)s GB free."
+msgstr "No cabe: ningún equipo tiene %(gb)s GB libres."
+
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:205
 #, python-format
-msgid "It goes to %(where)s, the machine with most room then."
-msgstr "Irá a %(where)s, el equipo con más memoria libre entonces."
+msgid "Does not fit: it needs %(gb)s GB free on %(num)s machines."
+msgstr "No cabe: necesita %(gb)s GB libres en %(num)s equipos."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:206
-#, python-format
-msgid "It goes to %(where)s: it needs %(num)s machines."
-msgstr "Irá a %(where)s: necesita %(num)s equipos."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:207
-#, python-format
-msgid ""
-"It does not fit then: no machine has %(gb)s GB free. Try other times or "
-"less memory."
-msgstr ""
-"No cabe entonces: ningún equipo tiene %(gb)s GB libres. Prueba otras "
-"horas o menos memoria."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:208
-#, python-format
-msgid ""
-"It does not fit then: it needs %(gb)s GB free on %(num)s machines. Try "
-"other times."
-msgstr ""
-"No cabe entonces: necesita %(gb)s GB libres en %(num)s equipos. Prueba "
-"otras horas."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:209
 msgid "No room then at all."
 msgstr "Entonces no queda nada libre."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:210
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:207
 msgid " and "
 msgstr " y "
 
@@ -602,8 +567,8 @@ msgstr ""
 "JupyterLab."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:11
-#: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:22
-#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:19
+#: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:21
+#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:20
 msgid "See the calendar"
 msgstr "Ver el calendario"
 
@@ -713,29 +678,24 @@ msgstr "Alargar"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:45
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:46
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:148
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:168
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:147
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:167
 msgid "Cancel booking"
 msgstr "Cancelar reserva"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:46
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:50
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:169
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:168
 msgid "End now"
 msgstr "Terminar ya"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:47
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:171
 #, python-format
-msgid ""
-"The booking on %(where)s will end now and its memory will be free for "
-"others."
-msgstr ""
-"La reserva en %(where)s terminará ahora y su memoria quedará libre para "
-"otros."
+msgid "The booking on %(where)s ends now."
+msgstr "La reserva en %(where)s termina ahora."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:47
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:170
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:169
 #, python-format
 msgid "The booking on %(where)s (%(when)s) will be cancelled."
 msgstr "Se cancelará la reserva en %(where)s (%(when)s)."
@@ -775,14 +735,8 @@ msgid "Upcoming"
 msgstr "Próximas"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:10
-msgid ""
-"Each machine is shared: a booking takes the memory it needs and the rest "
-"stays free for others. Drag over a free space to book it; drag your own "
-"bookings or their edges to change them."
-msgstr ""
-"Cada equipo se comparte: una reserva ocupa la memoria que necesita y el "
-"resto queda libre para otros. Arrastra sobre un hueco libre para "
-"reservarlo; arrastra tus reservas o sus bordes para cambiarlas."
+msgid "Drag over a free space to book it."
+msgstr "Arrastra sobre un hueco libre para reservar."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:22
 msgid "Shared"
@@ -847,43 +801,40 @@ msgstr "Dónde"
 msgid "It has started: only its end can change."
 msgstr "Ya ha empezado: solo puede cambiar su final."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:142
-msgid "You can also drag it in the calendar, or drag its edges."
-msgstr "También puedes arrastrarla en el calendario, o arrastrar sus bordes."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:146
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:145
 msgid "Save"
 msgstr "Guardar"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:165
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:164
 msgid "New booking"
 msgstr "Nueva reserva"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:166
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:165
 #, python-format
 msgid "%(gb)s GB"
 msgstr "%(gb)s GB"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:167
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:166
 #, python-format
 msgid "%(gb)s GB on each of %(num)s machines"
 msgstr "%(gb)s GB en cada uno de %(num)s equipos"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:172
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:170
+#, python-format
+msgid ""
+"The booking on %(where)s will end now and its memory will be free for "
+"others."
+msgstr ""
+"La reserva en %(where)s terminará ahora y su memoria quedará libre para "
+"otros."
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:171
 msgid "Something went wrong. Try again."
 msgstr "Algo ha fallado. Inténtalo de nuevo."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:9
-msgid "Who has the machines now and who has booked them next."
-msgstr "Quién está usando las máquinas ahora y quién las ha reservado después."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:17
+#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:16
 msgid "Nobody has booked the machines."
 msgstr "Nadie ha reservado las máquinas."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:18
-msgid "All their memory is free: book it now or later."
-msgstr "Toda su memoria está libre: resérvala para ahora o para más tarde."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:7
@@ -891,13 +842,11 @@ msgid "Rules"
 msgstr "Normas"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:9
-#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:9
 #, python-format
 msgid "Half an hour at least, on the hour or half past, up to %(num)s days ahead."
 msgstr "Mínimo media hora, en punto o y media, hasta %(num)s días por delante."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:10
-#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:9
 #, python-format
 msgid "%(num)s bookings at a time at most."
 msgstr "%(num)s reservas a la vez como mucho."
@@ -909,7 +858,7 @@ msgid "Over %(hours)s h or every machine: an administrator approves them."
 msgstr "Más de %(hours)s h o todos los equipos: las aprueba un administrador."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:12
-#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:9
+#: src/splent_io/splent_feature_reservations/templates/reservations/new.html:10
 msgid "An administrator approves them."
 msgstr "Las aprueba un administrador."
 
@@ -931,13 +880,7 @@ msgstr "Próximas y en curso"
 msgid "You have nothing booked."
 msgstr "No tienes nada reservado."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:19
-msgid ""
-"Choose when, then the model and how much memory: the portal finds the "
-"machine with most room."
-msgstr "Elige cuándo y después el modelo y cuánta memoria: el portal busca la máquina con más sitio."
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:28
+#: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:27
 msgid "Earlier"
 msgstr "Anteriores"
 
@@ -955,4 +898,96 @@ msgstr "Anteriores"
 
 #~ msgid "Width = memory it holds"
 #~ msgstr "Ancho = memoria que ocupa"
+
+#~ msgid ""
+#~ "«downloaded»: already on the machines, "
+#~ "it starts in a minute or so. "
+#~ "The rest are downloaded when the "
+#~ "booking starts, which takes a few "
+#~ "minutes the first time."
+#~ msgstr ""
+#~ "«descargado»: ya está en las máquinas"
+#~ " y arranca en un minuto o así."
+#~ " Los demás se descargan cuando "
+#~ "empieza la reserva, lo que la "
+#~ "primera vez tarda unos minutos."
+
+#~ msgid ""
+#~ "Every model is downloaded when the "
+#~ "booking starts, which takes a few "
+#~ "minutes the first time."
+#~ msgstr ""
+#~ "Cada modelo se descarga cuando empieza"
+#~ " la reserva, lo que la primera "
+#~ "vez tarda unos minutos."
+
+#~ msgid ""
+#~ "The machine is shared: others can "
+#~ "use the memory you do not book,"
+#~ " and the GPU is shared in time."
+#~ " Take the whole machine to have "
+#~ "it to yourself."
+#~ msgstr ""
+#~ "El equipo se comparte: otros pueden "
+#~ "usar la memoria que no reserves, y"
+#~ " la GPU se reparte en el "
+#~ "tiempo. Coge el equipo entero para "
+#~ "tenerlo solo para ti."
+
+#~ msgid "It goes to %(where)s, the machine with most room then."
+#~ msgstr "Irá a %(where)s, el equipo con más memoria libre entonces."
+
+#~ msgid "It goes to %(where)s: it needs %(num)s machines."
+#~ msgstr "Irá a %(where)s: necesita %(num)s equipos."
+
+#~ msgid ""
+#~ "It does not fit then: no machine"
+#~ " has %(gb)s GB free. Try other "
+#~ "times or less memory."
+#~ msgstr ""
+#~ "No cabe entonces: ningún equipo tiene"
+#~ " %(gb)s GB libres. Prueba otras horas"
+#~ " o menos memoria."
+
+#~ msgid ""
+#~ "It does not fit then: it needs "
+#~ "%(gb)s GB free on %(num)s machines. "
+#~ "Try other times."
+#~ msgstr ""
+#~ "No cabe entonces: necesita %(gb)s GB "
+#~ "libres en %(num)s equipos. Prueba otras"
+#~ " horas."
+
+#~ msgid ""
+#~ "Each machine is shared: a booking "
+#~ "takes the memory it needs and the"
+#~ " rest stays free for others. Drag "
+#~ "over a free space to book it; "
+#~ "drag your own bookings or their "
+#~ "edges to change them."
+#~ msgstr ""
+#~ "Cada equipo se comparte: una reserva "
+#~ "ocupa la memoria que necesita y el"
+#~ " resto queda libre para otros. "
+#~ "Arrastra sobre un hueco libre para "
+#~ "reservarlo; arrastra tus reservas o sus"
+#~ " bordes para cambiarlas."
+
+#~ msgid "You can also drag it in the calendar, or drag its edges."
+#~ msgstr "También puedes arrastrarla en el calendario, o arrastrar sus bordes."
+
+#~ msgid "Who has the machines now and who has booked them next."
+#~ msgstr "Quién está usando las máquinas ahora y quién las ha reservado después."
+
+#~ msgid "All their memory is free: book it now or later."
+#~ msgstr "Toda su memoria está libre: resérvala para ahora o para más tarde."
+
+#~ msgid ""
+#~ "Choose when, then the model and "
+#~ "how much memory: the portal finds "
+#~ "the machine with most room."
+#~ msgstr ""
+#~ "Elige cuándo y después el modelo y"
+#~ " cuánta memoria: el portal busca la"
+#~ " máquina con más sitio."
 
