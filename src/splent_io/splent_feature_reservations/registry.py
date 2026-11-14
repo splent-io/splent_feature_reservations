@@ -8,11 +8,15 @@
 - ``register_cached_models(func)``: ``func()`` returns the names already in
   the machines' shared cache, which start without downloading anything: a
   list, or a dict of each name and the machines (numbers) that have it.
+- ``register_model_normalizer(func)``: ``func(text)`` returns ``(name, None)``
+  or ``(None, why not)``: turns what was typed (a link, say) into the name a
+  booking keeps.
 """
 
 _suggestions = []
 _resolvers = []
 _cached = []
+_normalizers = []
 
 
 def _add(registry, func):
@@ -30,6 +34,17 @@ def register_model_resolver(func):
 
 def register_cached_models(func):
     _add(_cached, func)
+
+
+def register_model_normalizer(func):
+    _add(_normalizers, func)
+
+
+def normalize_model(text: str):
+    """(name, None) from the first normaliser, or the text as it came."""
+    for func in _normalizers:
+        return func(text)
+    return text, None
 
 
 def model_suggestions() -> list[tuple[str, int]]:
@@ -70,3 +85,14 @@ def cached_where() -> dict[str, list[int]]:
 
 def cached_models() -> set[str]:
     return set(cached_where())
+
+
+def cached_spelling() -> dict[str, str]:
+    """Each cached model (lowercase) and the name as the machines spell it,
+    which is the one to book (the cache folder keeps the case)."""
+    out = {}
+    for func in _cached:
+        found = func() or []
+        for name in found.keys() if isinstance(found, dict) else found:
+            out.setdefault(str(name).lower(), str(name))
+    return out

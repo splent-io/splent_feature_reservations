@@ -19,9 +19,12 @@ from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_reservations.registry import (  # noqa: F401  (the API other features use)
     cached_models,
+    cached_spelling,
     cached_where,
     model_suggestions,
+    normalize_model,
     register_cached_models,
+    register_model_normalizer,
     register_model_resolver,
     register_model_suggestions,
     resolve_model,

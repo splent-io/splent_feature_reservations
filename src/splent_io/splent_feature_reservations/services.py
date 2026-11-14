@@ -23,6 +23,7 @@ from splent_io.splent_feature_reservations.models import (
     Reservation,
 )
 from splent_io.splent_feature_reservations.registry import (
+    normalize_model,
     resolve_model,
     resolves_models,
 )
@@ -402,14 +403,23 @@ class ReservationService(BaseService):
             errors.append(_("Choose a model."))
         if mode not in MODES:
             errors.append(_("Choose whether you will use a model or code on the GPU."))
+        if mode == MODE_MODEL and model:
+            # A pasted link becomes the name the machines understand.
+            name, why_not = normalize_model(model)
+            if name is None:
+                errors.append(why_not)
+            else:
+                model = name
+        unnamed = bool(errors) and mode == MODE_MODEL and bool(model)
         if mode == MODE_MODEL and model and resolves_models():
             # The RAM comes from the model, never from the form.
-            memory_gb, why_not = resolve_model(model)
-            if memory_gb is None:
-                errors.append(
-                    why_not or _("We do not know how much RAM that model needs.")
-                )
-        elif not memory_gb or memory_gb < 1:
+            if not unnamed:
+                memory_gb, why_not = resolve_model(model)
+                if memory_gb is None:
+                    errors.append(
+                        why_not or _("We do not know how much RAM that model needs.")
+                    )
+        elif not unnamed and (not memory_gb or memory_gb < 1):
             errors.append(_("Say how much RAM it needs."))
         if start is None or end is None:
             errors.append(_("Say when it starts and when it ends."))

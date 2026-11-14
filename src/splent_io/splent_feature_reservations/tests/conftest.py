@@ -11,6 +11,7 @@ def plain_form(monkeypatch):
     ask Hugging Face about made-up models; take it out of the way."""
     monkeypatch.setattr(registry, "_resolvers", [])
     monkeypatch.setattr(registry, "_cached", [])
+    monkeypatch.setattr(registry, "_normalizers", [])
 
 
 @pytest.fixture

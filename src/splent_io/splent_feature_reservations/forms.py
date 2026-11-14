@@ -21,7 +21,7 @@ class ReservationForm(FlaskForm):
     model = StringField(
         _l("Hugging Face model"),
         render_kw={
-            "placeholder": _l("organization/model"),
+            "placeholder": _l("organization/model or Hugging Face link"),
             "autocomplete": "off",
             "spellcheck": "false",
         },
