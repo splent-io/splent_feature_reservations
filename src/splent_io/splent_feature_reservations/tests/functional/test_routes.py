@@ -668,6 +668,33 @@ def test_a_pick_from_the_list_wins_over_what_was_typed(test_client, monkeypatch)
         assert db.session.query(Reservation).one().model == "acme/listed"
 
 
+def test_the_list_says_roughly_how_long_each_model_takes_to_start(
+    test_client, monkeypatch
+):
+    from splent_io.splent_feature_reservations import registry
+
+    monkeypatch.setattr(
+        registry,
+        "_suggestions",
+        [lambda: [("acme/slow", 60), ("acme/quick", 16), ("acme/new", 8)]],
+    )
+    monkeypatch.setattr(
+        registry, "_start_times", [lambda: {"ACME/slow": 152, "acme/quick": 20}]
+    )
+    assert registry.start_minutes() == {"acme/slow": 3, "acme/quick": 1}
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    form = test_client.get("/book").get_data(as_text=True)
+
+    def row(name):
+        return form.split(f'value="{name}"', 1)[1].split("</li>", 1)[0]
+
+    assert ">arranca en ~3 min</span>" in row("acme/slow")
+    assert ">arranca en ~1 min</span>" in row("acme/quick")
+    # Never started: nothing to go by, so nothing is said.
+    assert "arranca en" not in row("acme/new")
+
+
 # -- more time, like a padel court -------------------------------------------
 
 

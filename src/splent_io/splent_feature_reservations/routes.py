@@ -23,6 +23,7 @@ from splent_io.splent_feature_reservations import (
     model_suggestions,
     reservations_bp,
     resolves_models,
+    start_minutes,
     timeutil,
 )
 from splent_io.splent_feature_reservations.forms import (
@@ -237,6 +238,7 @@ def _form_context(form) -> dict:
         "form": form,
         "suggestions": model_suggestions(),
         "cached": cached_models(),
+        "start_minutes": start_minutes(),
         "resolves": resolves_models(),
         "other": OTHER,
         "mode_hints": MODE_HINTS,

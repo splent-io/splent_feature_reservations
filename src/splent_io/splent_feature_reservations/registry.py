@@ -11,12 +11,15 @@
 - ``register_model_normalizer(func)``: ``func(text)`` returns ``(name, None)``
   or ``(None, why not)``: turns what was typed (a link, say) into the name a
   booking keeps.
+- ``register_start_times(func)``: ``func()`` returns each model (lowercase)
+  and the seconds it takes to start, for the list to say.
 """
 
 _suggestions = []
 _resolvers = []
 _cached = []
 _normalizers = []
+_start_times = []
 
 
 def _add(registry, func):
@@ -38,6 +41,25 @@ def register_cached_models(func):
 
 def register_model_normalizer(func):
     _add(_normalizers, func)
+
+
+def register_start_times(func):
+    _add(_start_times, func)
+
+
+def start_times() -> dict[str, int]:
+    """Each model (lowercase) and the seconds it takes to start."""
+    out = {}
+    for func in _start_times:
+        for name, seconds in (func() or {}).items():
+            out.setdefault(str(name).lower(), seconds)
+    return out
+
+
+def start_minutes() -> dict[str, int]:
+    """The same, in whole minutes (at least one), which is all a person
+    choosing needs."""
+    return {name: max(1, round(s / 60)) for name, s in start_times().items()}
 
 
 def normalize_model(text: str):
