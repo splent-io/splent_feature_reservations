@@ -117,7 +117,7 @@
         </ul>
         <script nonce="{{ csp_nonce() }}">
         (function () {
-            var list = document.getElementById('model_pick');
+            var list = document.querySelector('ul.models');
             var li = list && list.querySelector('input:checked');
             li = li && li.closest('li');
             if (li && li.offsetTop + li.offsetHeight > list.clientHeight) list.scrollTop = li.offsetTop - list.clientHeight / 3;
