@@ -303,7 +303,7 @@ msgstr ""
 
 #: src/splent_io/splent_feature_reservations/services.py:445
 #, python-format
-msgid "A notebook takes one of these sizes: %(sizes)s GB."
+msgid "A notebook needs at least %(gb)s GB."
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/services.py:455
@@ -864,3 +864,6 @@ msgstr ""
 msgid "Earlier"
 msgstr ""
 
+
+msgid "Other"
+msgstr ""

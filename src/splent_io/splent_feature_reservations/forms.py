@@ -11,6 +11,8 @@ from splent_io.splent_feature_reservations.models import MODE_MODEL, MODES
 
 #: The last option of the model list: «Otro de Hugging Face…».
 OTHER = "__other__"
+#: The last size of a notebook: the GB typed by hand.
+CODE_OTHER = "other"
 
 
 class ReservationForm(FlaskForm):
@@ -30,6 +32,10 @@ class ReservationForm(FlaskForm):
         _l("RAM (GB)"), render_kw={"type": "number", "min": 1, "step": 1}
     )
     code_gb = RadioField(_l("Memory"), choices=[], validate_choice=False)
+    # The GB typed by hand when ``code_gb`` is CODE_OTHER.
+    code_gb_other = StringField(
+        _l("GB"), render_kw={"type": "number", "step": 1, "inputmode": "numeric"}
+    )
     start = StringField(_l("From"), render_kw={"type": "datetime-local", "step": 1800})
     end = StringField(_l("Until"), render_kw={"type": "datetime-local", "step": 1800})
     note = TextAreaField(_l("Note"), render_kw={"rows": 2, "maxlength": 500})
@@ -45,6 +51,8 @@ class ReservationForm(FlaskForm):
         return _gb(self.memory_gb.data)
 
     def code_memory(self) -> int:
+        if self.code_gb.data == CODE_OTHER:
+            return _gb(self.code_gb_other.data)
         return _gb(self.code_gb.data)
 
 

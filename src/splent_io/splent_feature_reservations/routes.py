@@ -26,6 +26,7 @@ from splent_io.splent_feature_reservations import (
     timeutil,
 )
 from splent_io.splent_feature_reservations.forms import (
+    CODE_OTHER,
     OTHER,
     ActionForm,
     ReservationForm,
@@ -40,6 +41,7 @@ from splent_io.splent_feature_reservations.services import (
     EXTEND_STEPS,
     QUICK_STEPS,
     approval_mode,
+    code_min_gb,
     code_sizes,
     is_admin,
     node_memory_gb,
@@ -203,8 +205,12 @@ def new():
     form.end.data = end.strftime(timeutil.FIELD_FORMAT)
     if request.args.get("mode") == MODE_CODE:
         form.mode.data = MODE_CODE
-    sizes = code_sizes()
-    form.code_gb.data = request.args.get("code_gb") or str(sizes[0])
+    sizes = [str(gb) for gb in code_sizes()]
+    asked_gb = request.args.get("code_gb", "").strip()
+    if asked_gb in sizes or not asked_gb:
+        form.code_gb.data = asked_gb or sizes[0]
+    else:
+        form.code_gb.data, form.code_gb_other.data = CODE_OTHER, asked_gb
     asked_model = request.args.get("model", "").strip()
     if asked_model:
         known = {name.lower(): name for name, _gb in model_suggestions()}
@@ -235,6 +241,9 @@ def _form_context(form) -> dict:
         "other": OTHER,
         "mode_hints": MODE_HINTS,
         "code_sizes": code_sizes(),
+        "code_other": CODE_OTHER,
+        "code_min": code_min_gb(),
+        "code_max": node_memory_gb(),
     }
 
 

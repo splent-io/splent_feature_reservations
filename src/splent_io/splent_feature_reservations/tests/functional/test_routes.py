@@ -584,13 +584,45 @@ def test_a_notebook_takes_the_memory_picked_on_one_machine_and_no_model(
         assert (r.model, r.nodes, r.memory_gb) == ("JupyterLab", "1", int(code_gb))
 
 
-@pytest.mark.parametrize("code_gb", ["", "abc", "17", "0", "500", "-16"])
+@pytest.mark.parametrize("code_gb", ["", "abc", "0", "500", "-16"])
 def test_a_notebook_with_an_odd_size_books_nothing(test_client, code_gb):
     _make_user(test_client, "ada@us.es")
     login(test_client, "ada@us.es", "test1234")
     response = _post(test_client, mode="code", code_gb=code_gb)
     assert response.status_code == 400
     assert _all(test_client) == []
+
+
+@pytest.mark.parametrize("typed", ["8", "24", "100"])
+def test_a_notebook_takes_the_gb_typed_by_hand(test_client, typed):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _post(test_client, mode="code", code_gb="other", code_gb_other=typed)
+    with test_client.application.app_context():
+        r = db.session.query(Reservation).one()
+        assert (r.model, r.nodes, r.memory_gb) == ("JupyterLab", "1", int(typed))
+
+
+@pytest.mark.parametrize("typed", ["", "2", "7", "111", "x"])
+def test_a_notebook_typed_by_hand_out_of_range_books_nothing(test_client, typed):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    response = _post(test_client, mode="code", code_gb="other", code_gb_other=typed)
+    assert response.status_code == 400
+    assert _all(test_client) == []
+
+
+def test_booking_again_a_size_typed_by_hand_types_it_again(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/book?mode=code&code_gb=24").get_data(as_text=True)
+    inputs = re.findall(r"<input[^>]*>", html)
+    assert any(
+        'name="code_gb"' in i and 'value="other"' in i and " checked" in i
+        for i in inputs
+    ), inputs
+    assert any('name="code_gb_other"' in i and 'value="24"' in i for i in inputs)
+    assert 'min="8"' in html and 'max="110"' in html
 
 
 def test_with_a_resolver_the_ram_comes_from_the_model(test_client, monkeypatch):

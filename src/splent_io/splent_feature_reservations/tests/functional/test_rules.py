@@ -717,7 +717,7 @@ def test_memory_is_counted_at_its_peak_not_added_up(app):
 # -- notebooks (code on the GPU) -------------------------------------------
 
 
-@pytest.mark.parametrize("gb", [16, 32, 64, 110])
+@pytest.mark.parametrize("gb", [16, 32, 64, 110, 8, 20, 100])
 def test_a_notebook_takes_the_memory_it_asks_on_one_machine(app, gb):
     r = ok(book(user(), at(17, 10), at(17, 12), gb=gb, mode="code"))
     assert (r.nodes, r.memory_gb, r.gb_per_node) == ("1", gb, gb)
@@ -730,12 +730,29 @@ def test_a_notebook_never_spans_two_machines(app):
     )
 
 
-@pytest.mark.parametrize("gb", [17, 1, 100])
-def test_a_notebook_only_takes_the_sizes_offered(app, gb):
+@pytest.mark.parametrize("gb", [1, 2, 7])
+def test_a_notebook_takes_a_sensible_least(app, gb):
     refused(
         book(user(), at(17, 10), at(17, 12), gb=gb, mode="code"),
-        "Un cuaderno ocupa uno de estos tamaños: 16, 32, 64, 110 GB.",
+        "Un cuaderno necesita al menos 8 GB.",
     )
+
+
+def test_the_least_of_a_notebook_can_be_set(app, test_app, monkeypatch):
+    monkeypatch.setitem(test_app.config, "RESERVATIONS_CODE_MIN_GB", 24)
+    ada = user()
+    refused(book(ada, at(17, 10), at(17, 12), gb=16, mode="code"), "al menos 24 GB")
+    ok(book(ada, at(17, 10), at(17, 12), gb=24, mode="code"))
+    monkeypatch.setitem(test_app.config, "RESERVATIONS_CODE_MIN_GB", 500)
+    assert services.code_min_gb() == 110
+
+
+def test_a_notebook_typed_by_hand_only_where_it_fits(app):
+    ok(book(user("dani@us.es"), at(17, 10), at(17, 12), gb=100))  # Spark 1
+    ok(book(user("bea@us.es"), at(17, 10), at(17, 12), gb=90))  # Spark 2
+    ada = user()
+    refused(book(ada, at(17, 10), at(17, 12), gb=21, mode="code"), "21 GB")
+    assert ok(book(ada, at(17, 10), at(17, 12), gb=20, mode="code")).nodes == "2"
 
 
 def test_notebooks_and_models_share_a_machine(app):

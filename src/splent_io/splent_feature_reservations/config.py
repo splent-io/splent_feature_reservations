@@ -12,6 +12,9 @@ RESERVATIONS_NODE_MEMORY_GB
 RESERVATIONS_CODE_SIZES
     Comma-separated GB a notebook booking can ask for besides the whole
     machine. Default ``16,32,64``.
+RESERVATIONS_CODE_MIN_GB
+    The least a notebook booking can ask for when the GB are typed by hand.
+    Default 8.
 RESERVATIONS_APPROVAL
     Which bookings wait for an administrator:
     ``never`` (default): every booking is confirmed at once;
@@ -57,6 +60,7 @@ def inject_config(app):
             "RESERVATIONS_NODES": os.getenv("RESERVATIONS_NODES", "Spark 1,Spark 2"),
             "RESERVATIONS_NODE_MEMORY_GB": _int("RESERVATIONS_NODE_MEMORY_GB", 110),
             "RESERVATIONS_CODE_SIZES": os.getenv("RESERVATIONS_CODE_SIZES", "16,32,64"),
+            "RESERVATIONS_CODE_MIN_GB": _int("RESERVATIONS_CODE_MIN_GB", 8),
             "RESERVATIONS_APPROVAL": _approval(),
             "RESERVATIONS_MAX_AUTO_HOURS": _int("RESERVATIONS_MAX_AUTO_HOURS", 72),
             "RESERVATIONS_HORIZON_DAYS": _int("RESERVATIONS_HORIZON_DAYS", 30),

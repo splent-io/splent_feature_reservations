@@ -32,6 +32,8 @@
 .models .tag.is-tight { display: none; }
 .models li.is-tight .tag.is-tight { display: inline; }
 #for-code label.is-tight { opacity: .5; }
+#for-code .code-other { width: 8.5rem; }
+#for-code .code-other.is-tight .form-control { border-color: var(--bs-danger, #b3261e); }
 .book-step { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--s-muted, #6c757d); margin: 0 0 .5rem; }
 .room-line { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; min-height: 1.5rem; margin-top: .6rem; font-size: .875rem; }
 .room-line .room-node { display: inline-flex; align-items: center; gap: .45rem; font-variant-numeric: tabular-nums; }
@@ -146,6 +148,12 @@
             <input class="btn-check" type="radio" name="code_gb" id="code-gb-{{ gb }}" value="{{ gb }}"{% if form.code_gb.data == gb|string %} checked{% endif %}>
             <label class="btn btn-outline-primary" for="code-gb-{{ gb }}">{% if loop.last %}{{ _('Whole machine (%(gb)s GB)', gb=gb) }}{% else %}{{ gb }} GB{% endif %}</label>
         {% endfor %}
+            <input class="btn-check" type="radio" name="code_gb" id="code-gb-other" value="{{ code_other }}"{% if form.code_gb.data == code_other %} checked{% endif %}>
+            <label class="btn btn-outline-primary" for="code-gb-other">{{ _('Other') }}</label>
+            <div class="input-group code-other" id="code-other"{% if form.code_gb.data != code_other %} hidden{% endif %}>
+                <input class="form-control" type="number" name="code_gb_other" id="code_gb_other" min="{{ code_min }}" max="{{ code_max }}" step="1" inputmode="numeric" value="{{ form.code_gb_other.data or '' }}" placeholder="{{ code_min }}–{{ code_max }}" aria-label="GB">
+                <span class="input-group-text">GB</span>
+            </div>
         </div>
     </fieldset>
 
@@ -188,6 +196,7 @@
         var byHand = !code && (p === null || p === OTHER);
         var name = typed ? typed.value.trim() : '';
         var ok = !GATE || !byHand || (name !== '' && last.model === name && last.ok === true);
+        if (code && otherPicked() && otherGb() === null) ok = false;
         button.disabled = !ok || !roomAllows();
     }
     document.addEventListener('reservations:model-check', function (e) {
@@ -228,6 +237,7 @@
         var checked = document.querySelector('input[name="mode"]:checked');
         if (checked && checked.value === 'code') {
             var c = document.querySelector('input[name="code_gb"]:checked');
+            if (c && c.value === CODE_OTHER) return otherGb();
             return c ? +c.value : null;
         }
         var p = picked();
@@ -239,6 +249,20 @@
         if (hand && !hand.disabled && +hand.value > 0) return +hand.value;
         var name = typed ? typed.value.trim() : '';
         return last.ok && last.model === name && last.gb ? +last.gb : null;
+    }
+    // «Other»: the GB typed by hand, between the least a notebook takes and
+    // the whole machine; null while it is not a sensible number.
+    var CODE_OTHER = {{ code_other|tojson }}, CODE_MIN = {{ code_min }}, CODE_MAX = {{ code_max }};
+    var otherBox = document.getElementById('code-other'), otherField = document.getElementById('code_gb_other');
+    function otherPicked() {
+        var c = document.querySelector('input[name="code_gb"]:checked');
+        return !!c && c.value === CODE_OTHER;
+    }
+    function otherGb() {
+        var v = otherField ? otherField.value.trim() : '';
+        if (!/^\d+$/.test(v)) return null;
+        var gb = +v;
+        return gb >= CODE_MIN && gb <= CODE_MAX ? gb : null;
     }
     function plan(gb) {
         // As services._fit: ceil(gb / whole) machines holding an equal
@@ -297,9 +321,16 @@
             li.classList.toggle('is-tight', !!known && plan(+li.dataset.gb).nodes.length === 0);
         });
         document.querySelectorAll('input[name="code_gb"]').forEach(function (input) {
+            if (input.value === CODE_OTHER) return;
             var label = document.querySelector('label[for="' + input.id + '"]');
             if (label) label.classList.toggle('is-tight', !!known && plan(+input.value).nodes.length === 0);
         });
+        if (otherBox) {
+            var typedGb = otherGb();
+            otherBox.hidden = !otherPicked();
+            otherBox.classList.toggle('is-tight', !!otherField && otherField.value.trim() !== ''
+                && (typedGb === null || (!!known && plan(typedGb).nodes.length === 0)));
+        }
         var gb = wanted();
         verdict = known && gb ? plan(gb) : null;
         if (whereEl) {
@@ -335,7 +366,13 @@
         if (!i) return;
         ['input', 'change'].forEach(function (kind) { i.addEventListener(kind, askRoom); });
     });
-    document.querySelectorAll('input[name="code_gb"]').forEach(function (r) { r.addEventListener('change', judge); });
+    document.querySelectorAll('input[name="code_gb"]').forEach(function (r) {
+        r.addEventListener('change', function () {
+            judge();
+            if (r.value === CODE_OTHER && otherField) otherField.focus();
+        });
+    });
+    if (otherField) otherField.addEventListener('input', judge);
     var handGb = document.getElementById('memory_gb');
     if (handGb) handGb.addEventListener('input', judge);
     document.addEventListener('reservations:model-check', judge);

@@ -80,6 +80,12 @@ def nodes_needed(memory_gb: int) -> int | None:
     return n if n <= len(node_names()) else None
 
 
+def code_min_gb(app=None) -> int:
+    """The least a notebook can ask for, never more than the whole machine."""
+    least = int((app or current_app).config.get("RESERVATIONS_CODE_MIN_GB", 8))
+    return max(1, min(least, node_memory_gb(app)))
+
+
 def code_sizes(app=None) -> list[int]:
     """The memory a notebook can ask for, smallest first; the last one is the
     whole machine, and with it the GPU to oneself."""
@@ -439,12 +445,9 @@ class ReservationService(BaseService):
                 errors.append(
                     _("A notebook runs on one machine: %(gb)s GB at most.", gb=whole)
                 )
-            elif memory_gb not in code_sizes():
+            elif memory_gb < code_min_gb():
                 errors.append(
-                    _(
-                        "A notebook takes one of these sizes: %(sizes)s GB.",
-                        sizes=", ".join(str(gb) for gb in code_sizes()),
-                    )
+                    _("A notebook needs at least %(gb)s GB.", gb=code_min_gb())
                 )
         else:
             needed = nodes_needed(memory_gb)

@@ -315,8 +315,8 @@ msgstr "Un cuaderno se ejecuta en un solo equipo: %(gb)s GB como máximo."
 
 #: src/splent_io/splent_feature_reservations/services.py:445
 #, python-format
-msgid "A notebook takes one of these sizes: %(sizes)s GB."
-msgstr "Un cuaderno ocupa uno de estos tamaños: %(sizes)s GB."
+msgid "A notebook needs at least %(gb)s GB."
+msgstr "Un cuaderno necesita al menos %(gb)s GB."
 
 #: src/splent_io/splent_feature_reservations/services.py:455
 #, python-format
@@ -994,3 +994,5 @@ msgstr "Anteriores"
 #~ msgid "organization/model"
 #~ msgstr "organización/modelo"
 
+msgid "Other"
+msgstr "Otra"
