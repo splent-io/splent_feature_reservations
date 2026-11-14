@@ -2,7 +2,9 @@
 
 ``reservation-pending``
     Sent after a booking is committed waiting for an administrator (made
-    that way, or moved into it), with ``reservation``. Nothing to write: a
+    that way, or moved into it), with ``reservation``, ``when`` (its start
+    and end as the calendar writes them) and ``where`` (its machines' names).
+    Nothing to write: a
     receiver tells someone (the alerts feature mails the administrators).
 """
 

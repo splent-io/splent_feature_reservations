@@ -716,7 +716,12 @@ def _announce_pending(r):
     from splent_io.splent_feature_reservations.signals import reservation_pending
 
     try:
-        reservation_pending.send(current_app._get_current_object(), reservation=r)
+        reservation_pending.send(
+            current_app._get_current_object(),
+            reservation=r,
+            when=timeutil.pretty_range(r.start, r.end),
+            where=nodes_label(r.node_list),
+        )
     except Exception:
         current_app.logger.exception("reservation-pending receiver failed")
 
