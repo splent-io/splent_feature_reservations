@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-14 14:50+0000\n"
+"POT-Creation-Date: 2026-11-14 15:08+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,21 +17,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/splent_io/splent_feature_reservations/__init__.py:40
+#: src/splent_io/splent_feature_reservations/__init__.py:43
 msgid "Skip to content"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:71
+#: src/splent_io/splent_feature_reservations/__init__.py:74
 msgid "My space"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:74
+#: src/splent_io/splent_feature_reservations/__init__.py:77
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:9
 msgid "Calendar"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:83
+#: src/splent_io/splent_feature_reservations/__init__.py:86
 #: src/splent_io/splent_feature_reservations/templates/reservations/_home_hero.html:10
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:12
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:113
@@ -45,20 +45,20 @@ msgstr ""
 msgid "Book"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:92
+#: src/splent_io/splent_feature_reservations/__init__.py:95
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:13
 #: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:8
 msgid "My bookings"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:101
+#: src/splent_io/splent_feature_reservations/__init__.py:104
 #: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/everyone.html:8
 msgid "Everyone's bookings"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/__init__.py:110
+#: src/splent_io/splent_feature_reservations/__init__.py:113
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:3
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:7
 msgid "Bookings"
@@ -69,7 +69,7 @@ msgid "What will you do?"
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/forms.py:22
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:93
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:94
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:8
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:14
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:15
@@ -169,67 +169,67 @@ msgstr ""
 msgid "The form has expired: reload the page."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:278
+#: src/splent_io/splent_feature_reservations/routes.py:282
 msgid "That booking is not yours."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:280
+#: src/splent_io/splent_feature_reservations/routes.py:284
 msgid "That booking does not exist."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:330
+#: src/splent_io/splent_feature_reservations/routes.py:334
 #, python-format
 msgid ""
 "You have %(left)s min left on %(where)s (until %(ends)s). The next slot "
 "is free: do you want more time?"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:338
+#: src/splent_io/splent_feature_reservations/routes.py:342
 #, python-format
 msgid ""
 "Your booking on %(where)s ends now (until %(ends)s). The next slot is "
 "free: do you want more time?"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:360
+#: src/splent_io/splent_feature_reservations/routes.py:364
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:37
 #, python-format
 msgid "+%(step)s · until %(time)s"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:391
-#: src/splent_io/splent_feature_reservations/routes.py:417
+#: src/splent_io/splent_feature_reservations/routes.py:395
+#: src/splent_io/splent_feature_reservations/routes.py:421
 #: src/splent_io/splent_feature_reservations/services.py:542
 msgid "That booking is no longer active."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:394
+#: src/splent_io/splent_feature_reservations/routes.py:398
 msgid "It cannot be extended that much: someone has booked after it."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:399
+#: src/splent_io/splent_feature_reservations/routes.py:403
 #, python-format
 msgid "Extended until %(time)s."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:419
+#: src/splent_io/splent_feature_reservations/routes.py:423
 msgid "Booking ended."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:421
+#: src/splent_io/splent_feature_reservations/routes.py:425
 msgid "Booking cancelled."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:466
+#: src/splent_io/splent_feature_reservations/routes.py:470
 msgid "That booking is no longer pending."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:478
+#: src/splent_io/splent_feature_reservations/routes.py:482
 #, python-format
 msgid "Booking by %(email)s (%(model)s) approved."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/routes.py:489
+#: src/splent_io/splent_feature_reservations/routes.py:493
 #, python-format
 msgid "Booking by %(email)s (%(model)s) rejected."
 msgstr ""
@@ -452,102 +452,115 @@ msgstr ""
 msgid "Yesterday"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:51
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:52
 msgid "1 · When"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:56
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:57
 msgid "Starting now"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:76
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:77
 msgid "2 · What and how much"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:104
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:105
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:14
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:20
 #, python-format
 msgid "%(gb)s GB of RAM"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:105
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:106
 #, python-format
 msgid "%(num)s machines"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:106
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:108
 msgid "Mean of the last starts on the machines"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:106
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:108
+msgid "Worked out from its size: not measured yet"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:108
+msgid "download included"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:108
 #, python-format
 msgid "starts in ~%(num)s min"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:107
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:108
+#, python-format
+msgid "starts in ~%(num)s min (estimate)"
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:109
 msgid "no room then"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:108
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:110
 msgid "Already on the machines: nothing to download"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:108
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:110
 msgid "downloaded"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:116
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:118
 msgid "Another from Hugging Face…"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:146
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:148
 msgid "Memory for your notebook"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:150
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:152
 #, python-format
 msgid "Whole machine (%(gb)s GB)"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:153
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:155
 msgid "Other"
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:221
-msgid "Free then:"
-msgstr ""
-
-#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:222
-#, python-format
-msgid "%(free)s of %(whole)s GB"
-msgstr ""
-
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:223
-#, python-format
-msgid "It goes to %(where)s."
+msgid "Free then:"
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:224
 #, python-format
-msgid "It goes to %(where)s (%(num)s machines)."
+msgid "%(free)s of %(whole)s GB"
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:225
 #, python-format
-msgid "Does not fit: no machine has %(gb)s GB free."
+msgid "It goes to %(where)s."
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:226
 #, python-format
-msgid "Does not fit: it needs %(gb)s GB free on %(num)s machines."
+msgid "It goes to %(where)s (%(num)s machines)."
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:227
-msgid "No room then at all."
+#, python-format
+msgid "Does not fit: no machine has %(gb)s GB free."
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:228
+#, python-format
+msgid "Does not fit: it needs %(gb)s GB free on %(num)s machines."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:229
+msgid "No room then at all."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:230
 msgid " and "
 msgstr ""
 

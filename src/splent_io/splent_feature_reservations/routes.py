@@ -23,7 +23,7 @@ from splent_io.splent_feature_reservations import (
     model_suggestions,
     reservations_bp,
     resolves_models,
-    start_minutes,
+    start_estimates,
     timeutil,
 )
 from splent_io.splent_feature_reservations.forms import (
@@ -234,11 +234,15 @@ def room():
 
 def _form_context(form) -> dict:
     """What the booking fields need, on the form page and in the calendar."""
+    suggestions = model_suggestions()
+    cached = cached_models()
     return {
         "form": form,
-        "suggestions": model_suggestions(),
-        "cached": cached_models(),
-        "start_minutes": start_minutes(),
+        "suggestions": suggestions,
+        "cached": cached,
+        "starts": start_estimates(
+            [(name, gb, name.lower() in cached) for name, gb in suggestions]
+        ),
         "resolves": resolves_models(),
         "other": OTHER,
         "mode_hints": MODE_HINTS,

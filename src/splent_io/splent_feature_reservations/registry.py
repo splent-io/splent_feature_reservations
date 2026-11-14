@@ -13,6 +13,10 @@
   booking keeps.
 - ``register_start_times(func)``: ``func()`` returns each model (lowercase)
   and the seconds it takes to start, for the list to say.
+- ``register_start_estimator(func)``: ``func([(name, gb, cached), ...])``
+  returns each model (lowercase) and ``(seconds, measured)``: what its start
+  will take, download included when it is not cached, and whether that was
+  measured or worked out (from its size, say).
 """
 
 _suggestions = []
@@ -20,6 +24,7 @@ _resolvers = []
 _cached = []
 _normalizers = []
 _start_times = []
+_estimators = []
 
 
 def _add(registry, func):
@@ -47,6 +52,40 @@ def register_start_times(func):
     _add(_start_times, func)
 
 
+def register_start_estimator(func):
+    _add(_estimators, func)
+
+
+def _minutes(seconds) -> int:
+    return max(1, round(seconds / 60))
+
+
+def start_estimates(models) -> dict[str, dict]:
+    """For each ``(name, gb, cached)``: ``{"minutes", "measured",
+    "download"}`` by its lowercase name, when something knows. Without an
+    estimator, the start times measured (from the disk)."""
+    models = [(str(n), gb, bool(c)) for n, gb, c in models]
+    cached = {n.lower(): c for n, _gb, c in models}
+    out = {}
+    for func in _estimators:
+        for name, (seconds, measured) in (func(models) or {}).items():
+            name = str(name).lower()
+            out.setdefault(name, (seconds, bool(measured), not cached.get(name, True)))
+    if not _estimators:
+        known = start_times()
+        out = {n: (known[n], True, False) for n in cached if n in known}
+    return {
+        name: {"minutes": _minutes(seconds), "measured": measured, "download": download}
+        for name, (seconds, measured, download) in out.items()
+        if seconds and seconds > 0
+    }
+
+
+def start_estimate(name: str, gb, cached: bool):
+    """The same for one model, or None."""
+    return start_estimates([(name, gb, cached)]).get(str(name).lower())
+
+
 def start_times() -> dict[str, int]:
     """Each model (lowercase) and the seconds it takes to start."""
     out = {}
@@ -59,7 +98,7 @@ def start_times() -> dict[str, int]:
 def start_minutes() -> dict[str, int]:
     """The same, in whole minutes (at least one), which is all a person
     choosing needs."""
-    return {name: max(1, round(s / 60)) for name, s in start_times().items()}
+    return {name: _minutes(s) for name, s in start_times().items()}
 
 
 def normalize_model(text: str):

@@ -27,9 +27,12 @@ from splent_io.splent_feature_reservations.registry import (  # noqa: F401  (the
     register_model_normalizer,
     register_model_resolver,
     register_model_suggestions,
+    register_start_estimator,
     register_start_times,
     resolve_model,
     resolves_models,
+    start_estimate,
+    start_estimates,
     start_minutes,
     start_times,
 )

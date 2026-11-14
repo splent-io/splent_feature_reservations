@@ -25,6 +25,7 @@
 .models .needs { flex: none; display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
 .models .tag { font-size: .75rem; font-weight: 500; padding: .15rem .5rem; border-radius: 999px; background: var(--s-subtle, #f1f3f5); color: var(--s-text, #212529); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .models .tag.is-cached { background: #e6f4ea; color: #1e6b34; }
+.models .tag.is-guess { background: transparent; border: 1px dashed currentColor; }
 .models .tag.is-many { background: #fff4e5; color: #8a4b00; }
 .models .other-field { padding: 0 1rem .8rem 2.75rem; }
 .models li.is-tight label { opacity: .55; }
@@ -103,7 +104,8 @@
                     <span class="needs">
                         <span class="tag">{{ _('%(gb)s GB of RAM', gb=gb) }}</span>
                         {% if n > 1 %}<span class="tag is-many">{{ _('%(num)s machines', num=n) }}</span>{% endif %}
-                        {% if name|lower in start_minutes %}<span class="tag" title="{{ _('Mean of the last starts on the machines') }}">{{ _('starts in ~%(num)s min', num=start_minutes[name|lower]) }}</span>{% endif %}
+                        {% set start = starts.get(name|lower) %}
+                        {% if start %}<span class="tag{{ '' if start.measured else ' is-guess' }}" title="{{ (_('Mean of the last starts on the machines') if start.measured else _('Worked out from its size: not measured yet')) }}{{ (' · ' ~ _('download included')) if start.download }}">{{ _('starts in ~%(num)s min', num=start.minutes) if start.measured else _('starts in ~%(num)s min (estimate)', num=start.minutes) }}</span>{% endif %}
                         <span class="tag is-tight">{{ _('no room then') }}</span>
                         {% if name|lower in cached %}<span class="tag is-cached" title="{{ _('Already on the machines: nothing to download') }}">{{ _('downloaded') }}</span>{% endif %}
                     </span>

@@ -681,6 +681,7 @@ def test_the_list_says_roughly_how_long_each_model_takes_to_start(
     monkeypatch.setattr(
         registry, "_start_times", [lambda: {"ACME/slow": 152, "acme/quick": 20}]
     )
+    monkeypatch.setattr(registry, "_estimators", [])
     assert registry.start_minutes() == {"acme/slow": 3, "acme/quick": 1}
     _make_user(test_client, "ada@us.es")
     login(test_client, "ada@us.es", "test1234")
@@ -693,6 +694,43 @@ def test_the_list_says_roughly_how_long_each_model_takes_to_start(
     assert ">arranca en ~1 min</span>" in row("acme/quick")
     # Never started: nothing to go by, so nothing is said.
     assert "arranca en" not in row("acme/new")
+
+
+def test_with_an_estimator_every_model_says_what_its_start_will_take(
+    test_client, monkeypatch
+):
+    from splent_io.splent_feature_reservations import registry
+
+    monkeypatch.setattr(
+        registry,
+        "_suggestions",
+        [lambda: [("acme/slow", 60), ("acme/new", 8)]],
+    )
+    monkeypatch.setattr(registry, "_cached", [lambda: ["acme/slow"]])
+    asked = []
+
+    def estimator(models):
+        asked.extend(models)
+        return {"acme/slow": (152, True), "ACME/new": (610, False)}
+
+    monkeypatch.setattr(registry, "_estimators", [estimator])
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    form = test_client.get("/book").get_data(as_text=True)
+
+    def row(name):
+        return form.split(f'value="{name}"', 1)[1].split("</li>", 1)[0]
+
+    assert ("acme/slow", 60, True) in asked and ("acme/new", 8, False) in asked
+    assert ">arranca en ~3 min</span>" in row("acme/slow")
+    assert "descarga incluida" not in row("acme/slow")
+    assert ">arranca en ~10 min (estimado)</span>" in row("acme/new")
+    assert "is-guess" in row("acme/new") and "descarga incluida" in row("acme/new")
+    assert registry.start_estimate("acme/new", 8, False) == {
+        "minutes": 10,
+        "measured": False,
+        "download": True,
+    }
 
 
 # -- more time, like a padel court -------------------------------------------
