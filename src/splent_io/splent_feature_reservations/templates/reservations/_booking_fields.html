@@ -10,11 +10,14 @@
 .res-mode:has(input:checked) { border-color: var(--s-primary) !important; background: var(--s-primary-soft); }
 /* The model list: one row per model, the name first and what it needs on
    the right, so a long Hugging Face id never squeezes the rest. */
-.models { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-border, #dee2e6); border-radius: var(--s-radius, .5rem); overflow: hidden; background: var(--s-surface, #fff); }
+.models { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-border, #dee2e6); border-radius: var(--s-radius, .5rem); overflow: hidden auto; max-height: 31rem; position: relative; background: var(--s-surface, #fff); }
+/* A long catalogue scrolls inside its box; typing another model stays in sight. */
+.models > li:last-child { position: sticky; bottom: 0; z-index: 1; background: var(--s-surface, #fff); box-shadow: 0 -6px 10px -8px rgba(0, 0, 0, .25); }
 .models > li + li { border-top: 1px solid var(--s-border, #dee2e6); }
 .models label { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; margin: 0; cursor: pointer; }
 .models label:hover { background: var(--s-hover, rgba(0, 0, 0, .025)); }
 .models li:has(input:checked) { background: var(--s-primary-soft, #eef4ff); box-shadow: inset 3px 0 0 var(--s-primary, #0061eb); }
+.models > li:last-child:has(input:checked) { box-shadow: inset 3px 0 0 var(--s-primary, #0061eb), 0 -6px 10px -8px rgba(0, 0, 0, .25); }
 .models input[type="radio"] { flex: none; margin: 0; accent-color: var(--s-primary, #0061eb); width: 1rem; height: 1rem; }
 .models .who { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
 .models .name { display: block; font-weight: 600; overflow-wrap: anywhere; }
@@ -112,6 +115,14 @@
                 <div id="model-other" class="other-field">{{ form.model(class="form-control", **{"aria-label": form.model.label.text}) }}</div>
             </li>
         </ul>
+        <script nonce="{{ csp_nonce() }}">
+        (function () {
+            var list = document.getElementById('model_pick');
+            var li = list && list.querySelector('input:checked');
+            li = li && li.closest('li');
+            if (li && li.offsetTop + li.offsetHeight > list.clientHeight) list.scrollTop = li.offsetTop - list.clientHeight / 3;
+        })();
+        </script>
         {% else %}
         <div id="model-other">
             {{ form.model.label(class="form-label fw-semibold") }}
