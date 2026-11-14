@@ -72,6 +72,48 @@ def test_the_booking_form_in_english(in_english):
     assert "¿Qué vas a hacer?" not in html
 
 
+def test_the_booking_form_in_spanish(test_client):
+    _signed_in(test_client)
+    html = test_client.get("/book").get_data(as_text=True)
+    for text in ("¿Qué vas a hacer?", "Usar un modelo", "Programar con la GPU"):
+        assert text in html, text
+    for text in ("What will you do?", "Use a model", "Code on the GPU"):
+        assert text not in html, text
+
+
+def test_every_lazy_label_has_its_spanish(test_client):
+    """Labels made with _l() at import time (modes, states, form fields)
+    are only in the catalog when extracted with -k _l."""
+    import ast
+    import os
+
+    from babel.messages.pofile import read_po
+
+    package = os.path.dirname(services.__file__)
+    labels = set()
+    for name in os.listdir(package):
+        if name.endswith(".py"):
+            with open(os.path.join(package, name), encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Call)
+                    and getattr(node.func, "id", None) == "_l"
+                    and node.args
+                    and isinstance(node.args[0], ast.Constant)
+                ):
+                    labels.add(node.args[0].value)
+    po = os.path.join(package, "translations", "es", "LC_MESSAGES", "messages.po")
+    with open(po, "rb") as fh:
+        catalog = read_po(fh)
+    missing = sorted(
+        label
+        for label in labels
+        if not (catalog.get(label) and catalog.get(label).string)
+    )
+    assert labels and not missing, missing
+
+
 def test_booking_and_its_mistakes_in_english(in_english):
     _signed_in(in_english)
     html = _book(in_english).get_data(as_text=True)
