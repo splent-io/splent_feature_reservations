@@ -36,6 +36,7 @@ from splent_io.splent_feature_reservations.models import (
     CODE_LABEL,
     MODE_CODE,
     MODE_HINTS,
+    MODES,
     PENDING,
 )
 from splent_io.splent_feature_reservations.services import (
@@ -230,6 +231,34 @@ def room():
     start = timeutil.parse_field(request.args.get("start", ""))
     end = timeutil.parse_field(request.args.get("end", ""))
     return jsonify(reservations.room(current_user, start, end))
+
+
+@reservations_bp.route("/book/next-free", methods=["GET"])
+@login_required
+def next_free():
+    """When what is chosen does not fit then: the first slot as long as
+    the one asked for where it does, so the form can offer it."""
+    start = timeutil.parse_field(request.args.get("start", ""))
+    end = timeutil.parse_field(request.args.get("end", ""))
+    gb = request.args.get("gb", type=int)
+    mode = request.args.get("mode", "")
+    if start is None or end is None or not gb or mode not in MODES:
+        return jsonify(slot=None)
+    slot = reservations.next_free(gb, mode, start, end)
+    if slot is None:
+        return jsonify(slot=None)
+    s, e, nodes = slot
+    return jsonify(
+        slot={
+            "start": timeutil.field_value(s),
+            "end": timeutil.field_value(e),
+            "text": _(
+                "Free %(when)s (%(where)s).",
+                when=timeutil.pretty_range(s, e),
+                where=nodes_label(nodes),
+            ),
+        }
+    )
 
 
 def _form_context(form) -> dict:

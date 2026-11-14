@@ -47,6 +47,7 @@
 .book-where:not(:empty) { padding: .6rem .85rem; border-radius: var(--s-radius, .5rem); background: var(--s-primary-soft, #eef4ff); border-left: 3px solid var(--s-primary, #0061eb); }
 .book-where.is-bad { color: var(--bs-danger, #b3261e); }
 .book-where.is-bad:not(:empty) { background: #fdecea; border-left-color: #b3261e; }
+.book-where .book-next { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .4rem; font-weight: 400; color: var(--bs-body-color, #212529); }
 </style>
     <div class="mb-4" id="book-when">
     <p class="book-step">{{ _('1 · When') }}</p>
@@ -219,6 +220,7 @@
     // machine is the service's own (the one with most room), repeated here
     // only to say it before booking. The service decides again on POST.
     var ROOM_URL = {{ url_for('reservations.room')|tojson }};
+    var NEXT_URL = {{ url_for('reservations.next_free')|tojson }};
     var T = {
         free: {{ _('Free then:')|tojson }},
         of: {{ _('%(free)s of %(whole)s GB', free='{free}', whole='{whole}')|tojson }},
@@ -227,6 +229,7 @@
         tight: {{ _('Does not fit: no machine has %(gb)s GB free.', gb='{gb}')|tojson }},
         tightMany: {{ _('Does not fit: it needs %(gb)s GB free on %(num)s machines.', gb='{gb}', num='{num}')|tojson }},
         noRoom: {{ _('No room then at all.')|tojson }},
+        use: {{ _('Use this slot')|tojson }},
         and: {{ _(' and ')|tojson }}
     };
     var fmt = function (text, values) {
@@ -336,6 +339,7 @@
         }
         var gb = wanted();
         verdict = known && gb ? plan(gb) : null;
+        nextAsk++;
         if (whereEl) {
             whereEl.classList.remove('is-bad');
             whereEl.textContent = '';
@@ -349,9 +353,42 @@
                 whereEl.textContent = verdict.needed > 1
                     ? fmt(T.tightMany, { gb: verdict.share, num: verdict.needed })
                     : fmt(T.tight, { gb: verdict.share });
+                askNext(gb);
             }
         }
         gate();
+    }
+    // ── When it does not fit: the first slot as long where it does ─────
+    var nextTimer = null, nextAsk = 0;
+    function askNext(gb) {
+        clearTimeout(nextTimer);
+        var mine = nextAsk;
+        nextTimer = setTimeout(function () {
+            var checked = document.querySelector('input[name="mode"]:checked');
+            var q = '?start=' + encodeURIComponent(startField.value) + '&end=' + encodeURIComponent(endField.value)
+                + '&gb=' + encodeURIComponent(gb) + '&mode=' + encodeURIComponent(checked ? checked.value : 'model');
+            fetch(NEXT_URL + q, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (mine !== nextAsk || !data.slot || !whereEl) return;
+                    var line = document.createElement('span');
+                    line.className = 'book-next';
+                    var text = document.createElement('span');
+                    text.textContent = data.slot.text;
+                    var use = document.createElement('button');
+                    use.type = 'button';
+                    use.className = 'btn btn-sm btn-outline-primary';
+                    use.textContent = T.use;
+                    use.addEventListener('click', function () {
+                        startField.value = data.slot.start;
+                        endField.value = data.slot.end;
+                        [startField, endField].forEach(function (i) { i.dispatchEvent(new Event('change', { bubbles: true })); });
+                    });
+                    line.append(text, use);
+                    whereEl.append(line);
+                })
+                .catch(function () {});
+        }, 250);
     }
     function askRoom() {
         clearTimeout(roomTimer);

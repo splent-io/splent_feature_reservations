@@ -1106,3 +1106,72 @@ def test_a_listener_that_fails_does_not_stop_the_booking(app, test_app):
     finally:
         reservation_pending.disconnect(broken, test_app)
     assert r.status == PENDING and r.id
+
+
+# -- the next free slot ----------------------------------------------------
+
+
+def test_the_next_free_slot_follows_what_blocks(app):
+    ada, bea = user(), user("bea@us.es")
+    ok(book(ada, at(17, 10), at(17, 14), gb=200))  # both machines, nearly full
+    slot = ReservationService().next_free(40, "model", at(17, 11), at(17, 12))
+    assert slot is not None
+    assert slot[0] == at(17, 14) and slot[1] == at(17, 15)
+    errors = refused(book(bea, at(17, 11), at(17, 12)), "Siguiente hueco libre")
+    assert any("Spark" in e for e in errors), errors
+
+
+def test_a_slot_that_fits_is_its_own_next(app):
+    slot = ReservationService().next_free(40, "model", at(17, 11), at(17, 12))
+    assert slot[0] == at(17, 11)
+
+
+def test_nothing_is_suggested_for_what_never_fits(app):
+    assert ReservationService().next_free(500, "model", at(17, 11), at(17, 12)) is None
+    assert ReservationService().next_free(120, "code", at(17, 11), at(17, 12)) is None
+
+
+def test_the_form_asks_for_the_next_free_slot(app, test_client):
+    ada = user()
+    ok(book(ada, at(17, 10), at(17, 14), gb=200))
+    from splent_framework.helpers.test_helpers_auth import login
+
+    login(test_client, "ada@us.es", "test1234")
+    reply = test_client.get(
+        "/book/next-free",
+        query_string={
+            "start": timeutil.field_value(at(17, 11)),
+            "end": timeutil.field_value(at(17, 12)),
+            "gb": 40,
+            "mode": "model",
+        },
+    )
+    assert reply.status_code == 200
+    slot = reply.get_json()["slot"]
+    assert slot["start"] == timeutil.field_value(at(17, 14))
+    assert test_client.get("/book/next-free").get_json() == {"slot": None}
+
+
+# -- the owner hears the decision -----------------------------------------
+
+
+def test_approving_and_rejecting_are_announced(app, test_app):
+    from splent_io.splent_feature_reservations.signals import reservation_decided
+
+    heard = []
+
+    def listen(sender, reservation, approved, **kwargs):
+        heard.append((reservation.id, approved, bool(kwargs.get("when"))))
+
+    boss = user("boss@us.es", role="admin")
+    ada, bea = user(), user("bea@us.es")
+    one = ok(book(ada, at(18, 10), at(22, 10)))
+    two = ok(book(bea, at(18, 10), at(22, 10)))
+    reservation_decided.connect(listen, test_app)
+    try:
+        ReservationService().approve(one.id, boss)
+        ReservationService().reject(two.id, boss)
+        ReservationService().reject(two.id, boss)  # already decided: no word
+    finally:
+        reservation_decided.disconnect(listen, test_app)
+    assert heard == [(one.id, True, True), (two.id, False, True)]

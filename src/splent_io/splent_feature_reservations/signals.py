@@ -6,6 +6,11 @@
     and end as the calendar writes them) and ``where`` (its machines' names).
     Nothing to write: a
     receiver tells someone (the alerts feature mails the administrators).
+
+``reservation-decided``
+    Sent after an administrator approves or rejects a waiting booking, with
+    ``reservation``, ``approved`` (True or False), ``when`` and ``where`` as
+    above. A receiver tells its owner (the alerts feature mails them).
 """
 
 from splent_framework.signals.signal_utils import connect_signal, define_signal
@@ -14,6 +19,9 @@ from splent_io.splent_feature_reservations.models import Reservation
 
 reservation_pending = define_signal(
     "reservation-pending", "splent_feature_reservations"
+)
+reservation_decided = define_signal(
+    "reservation-decided", "splent_feature_reservations"
 )
 
 

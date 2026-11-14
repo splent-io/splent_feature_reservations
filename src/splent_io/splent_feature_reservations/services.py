@@ -482,6 +482,15 @@ class ReservationService(BaseService):
         share = math.ceil(memory_gb / needed)
         nodes, errors = _fit(share, needed, self.free_gb(start, end))
         if errors:
+            slot = self.next_free(memory_gb, mode, start, end)
+            if slot is not None:
+                errors.append(
+                    _(
+                        "Next free slot: %(when)s (%(where)s).",
+                        when=timeutil.pretty_range(slot[0], slot[1]),
+                        where=nodes_label(slot[2]),
+                    )
+                )
             return None, errors
         r = Reservation(
             user_id=user.id,
@@ -612,6 +621,37 @@ class ReservationService(BaseService):
             _announce_pending(r)
         return "moved", r, []
 
+    def next_free(self, memory_gb, mode, start, end, exclude_id=None):
+        """The first time from ``start`` on when something as long as
+        [start, end) and holding ``memory_gb`` fits, within the horizon:
+        (start, end, machines) or None. Room only grows when a booking
+        ends, so those ends are the only starts worth trying."""
+        whole = node_memory_gb()
+        if not memory_gb or memory_gb < 1 or end <= start:
+            return None
+        if mode == MODE_CODE:
+            needed = 1 if memory_gb <= whole else None
+        else:
+            needed = nodes_needed(memory_gb)
+        if needed is None:
+            return None
+        share = math.ceil(memory_gb / needed)
+        length = end - start
+        limit = max(start, timeutil.now()) + timedelta(
+            days=_cfg("RESERVATIONS_HORIZON_DAYS", 30)
+        )
+        bookings = self.repository.live_between(start, limit + length, exclude_id)
+        count = len(node_names())
+        for s in sorted({start} | {r.end for r in bookings if r.end > start}):
+            if s > limit:
+                break
+            e = s + length
+            free = {n: whole - peak_gb(bookings, n, s, e) for n in range(1, count + 1)}
+            nodes, errors = _fit(share, needed, free)
+            if not errors:
+                return s, e, nodes
+        return None
+
     # -- extending -------------------------------------------------------
 
     def extension_options(self, r, user) -> list[int]:
@@ -697,6 +737,7 @@ class ReservationService(BaseService):
         r.decided_at = timeutil.now()
         r.decided_by_id = admin.id
         db.session.commit()
+        _announce_decided(r, True)
         return r
 
     def reject(self, reservation_id, admin):
@@ -707,6 +748,7 @@ class ReservationService(BaseService):
         r.decided_at = timeutil.now()
         r.decided_by_id = admin.id
         db.session.commit()
+        _announce_decided(r, False)
         return r
 
 
@@ -724,6 +766,22 @@ def _announce_pending(r):
         )
     except Exception:
         current_app.logger.exception("reservation-pending receiver failed")
+
+
+def _announce_decided(r, approved):
+    """Tell whoever listens (a mail to its owner) how ``r`` was decided."""
+    from splent_io.splent_feature_reservations.signals import reservation_decided
+
+    try:
+        reservation_decided.send(
+            current_app._get_current_object(),
+            reservation=r,
+            approved=approved,
+            when=timeutil.pretty_range(r.start, r.end),
+            where=nodes_label(r.node_list),
+        )
+    except Exception:
+        current_app.logger.exception("reservation-decided receiver failed")
 
 
 def suggested_start() -> datetime:
