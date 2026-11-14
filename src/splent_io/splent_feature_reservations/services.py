@@ -34,7 +34,8 @@ COLOURS = 8
 #: Half an hour, so that trying a model out does not take a whole hour.
 MIN_LENGTH = timedelta(minutes=30)
 #: The half hour under way still counts as "now": a booking can start at its
-#: beginning, as the calendar offers and the «starting now» buttons do.
+#: beginning, as the calendar offers (the «starting now» buttons start at the
+#: minute the button was pressed).
 GRACE = timedelta(minutes=30)
 #: What «Alargar» offers, in minutes, like a padel court: more of the same
 #: slot if nobody has the next one.
@@ -187,14 +188,7 @@ def _time_errors(start, end, admin, t) -> list[str]:
                 horizon,
             )
         )
-    if not _on_the_half_hour(start) or not _on_the_half_hour(end):
-        errors.append(_("Use times on the hour or half past."))
     return errors
-
-
-def _on_the_half_hour(moment) -> bool:
-    local = timeutil.to_local(moment)
-    return local.minute in (0, 30) and local.second == 0
 
 
 def _fit(share, needed, free) -> tuple[list[int], list[str]]:
@@ -551,8 +545,6 @@ class ReservationService(BaseService):
                 errors.append(
                     _("The end has to be later than now; to stop it now, end it.")
                 )
-            elif not _on_the_half_hour(end):
-                errors.append(_("Use times on the hour or half past."))
         else:
             errors = _time_errors(start, end, admin, t)
         if errors:

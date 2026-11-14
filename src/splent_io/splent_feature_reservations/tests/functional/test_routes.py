@@ -144,12 +144,22 @@ def test_what_does_not_fit_anywhere_is_refused(test_client):
     assert _all(test_client) == []
 
 
-def test_odd_minutes_and_past_starts_are_refused(test_client):
+def test_past_starts_are_refused(test_client):
     _make_user(test_client, "ada@us.es")
     login(test_client, "ada@us.es", "test1234")
-    assert "en punto o y media" in _book(test_client, minute=15).get_data(as_text=True)
     assert "ya ha pasado" in _book(test_client, days=-2).get_data(as_text=True)
     assert _all(test_client) == []
+
+
+def test_any_minute_will_do(test_client):
+    """«30 minutes from now» is from now: 19:12 to 19:42, not 19:00 to 20:00."""
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client, minute=12, hours=0.5)
+    with test_client.application.app_context():
+        r = db.session.query(Reservation).one()
+        assert timeutil.to_local(r.start).minute == 12
+        assert r.end - r.start == timedelta(minutes=30)
 
 
 def test_two_live_bookings_at_most(test_client):

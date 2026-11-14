@@ -265,10 +265,6 @@ msgid_plural "You can only book %(num)d days ahead at most."
 msgstr[0] "Solo se puede reservar con %(num)d día de antelación como mucho."
 msgstr[1] "Solo se puede reservar con %(num)d días de antelación como mucho."
 
-#: src/splent_io/splent_feature_reservations/services.py:191
-#: src/splent_io/splent_feature_reservations/services.py:555
-msgid "Use times on the hour or half past."
-msgstr "Usa horas en punto o y media."
 
 #: src/splent_io/splent_feature_reservations/services.py:216
 #, python-format
@@ -873,8 +869,8 @@ msgstr "Normas"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:9
 #, python-format
-msgid "Half an hour at least, on the hour or half past, up to %(num)s days ahead."
-msgstr "Mínimo media hora, en punto o y media, hasta %(num)s días por delante."
+msgid "Half an hour at least, up to %(num)s days ahead."
+msgstr "Mínimo media hora, hasta %(num)s días por delante."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:10
 #, python-format

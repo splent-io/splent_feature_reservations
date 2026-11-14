@@ -131,11 +131,11 @@
                 <div class="row g-2">
                     <div class="col-6">
                         <label class="form-label fw-semibold small" for="v-start">{{ _('From') }}</label>
-                        <input class="form-control form-control-sm" type="datetime-local" step="1800" id="v-start">
+                        <input class="form-control form-control-sm" type="datetime-local" step="60" id="v-start">
                     </div>
                     <div class="col-6">
                         <label class="form-label fw-semibold small" for="v-end">{{ _('Until') }}</label>
-                        <input class="form-control form-control-sm" type="datetime-local" step="1800" id="v-end">
+                        <input class="form-control form-control-sm" type="datetime-local" step="60" id="v-end">
                     </div>
                 </div>
                 <p class="form-text" id="v-started-hint" hidden>{{ _('It has started: only its end can change.') }}</p>

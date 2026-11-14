@@ -51,8 +51,8 @@
     <div class="mb-4" id="book-when">
     <p class="book-step">{{ _('1 · When') }}</p>
     {% if quick_steps is defined %}
-    {# For those who only want to try it a while: from the half hour under
-       way until at least that much later. #}
+    {# For those who only want to try it a while: from this minute, for
+       exactly that long. #}
     <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="quick-times" data-now="{{ clock_now }}">
         <span class="fw-semibold me-1">{{ _('Starting now') }}</span>
         {% for minutes in quick_steps %}
@@ -398,7 +398,7 @@
     // the page came, as UTC so that the visitor's time zone never enters.
     var quick = document.getElementById('quick-times');
     if (quick) {
-        var HALF = 30 * 60000;
+        var MINUTE = 60000;
         var lag = Date.parse(quick.dataset.now + 'Z') - Date.now();
         var start = document.getElementById('start'), end = document.getElementById('end');
         var buttons = quick.querySelectorAll('button[data-minutes]');
@@ -416,8 +416,9 @@
             b.addEventListener('click', function () {
                 var now = Date.now() + lag;
                 setting = true;
-                start.value = field(Math.floor(now / HALF) * HALF);
-                end.value = field(Math.ceil((now + b.dataset.minutes * 60000) / HALF) * HALF);
+                var from = Math.floor(now / MINUTE) * MINUTE;
+                start.value = field(from);
+                end.value = field(from + b.dataset.minutes * MINUTE);
                 [start, end].forEach(function (i) { i.dispatchEvent(new Event('change', {bubbles: true})); });
                 setting = false;
                 press(b);

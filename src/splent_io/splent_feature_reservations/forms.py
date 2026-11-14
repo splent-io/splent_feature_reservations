@@ -36,8 +36,8 @@ class ReservationForm(FlaskForm):
     code_gb_other = StringField(
         _l("GB"), render_kw={"type": "number", "step": 1, "inputmode": "numeric"}
     )
-    start = StringField(_l("From"), render_kw={"type": "datetime-local", "step": 1800})
-    end = StringField(_l("Until"), render_kw={"type": "datetime-local", "step": 1800})
+    start = StringField(_l("From"), render_kw={"type": "datetime-local", "step": 60})
+    end = StringField(_l("Until"), render_kw={"type": "datetime-local", "step": 60})
     note = TextAreaField(_l("Note"), render_kw={"rows": 2, "maxlength": 500})
 
     def chosen_model(self) -> str:

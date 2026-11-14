@@ -101,10 +101,8 @@ def test_the_end_must_follow_the_start(app):
 
 
 @pytest.mark.parametrize("minute", [1, 15, 45, 59])
-def test_only_on_the_hour_or_half_past(app, minute):
-    ada = user()
-    refused(book(ada, at(17, 10, minute), at(17, 12)), "en punto")
-    refused(book(ada, at(17, 10), at(17, 12, minute)), "en punto")
+def test_any_minute_will_do(app, minute):
+    ok(book(user(), at(17, 10, minute), at(17, 12, minute)))
 
 
 def test_starting_now_is_allowed_with_a_little_grace(app):
@@ -929,7 +927,6 @@ def test_a_move_to_where_nothing_fits_is_refused_and_nothing_changes(app):
     [
         (lambda: at(17, 12), lambda: at(17, 10), "posterior"),
         (lambda: at(17, 10), lambda: at(17, 10, 15), "mínima"),
-        (lambda: at(17, 10, 15), lambda: at(17, 12), "en punto"),
         (lambda: at(16, 8), lambda: at(16, 10), "ya ha pasado"),
         (lambda: at(16, 9, 30, month=12), lambda: at(16, 11, month=12), "30 días"),
     ],
@@ -962,8 +959,7 @@ def test_a_started_booking_can_end_sooner_but_not_in_the_past(app):
     assert move(r, ada, at(16, 9), at(16, 9, 30))[0] == "moved"
     outcome, _r, errors = move(r, ada, at(16, 9), at(16, 9))
     assert outcome == "refused" and "posterior a ahora" in errors[0]
-    outcome, _r, errors = move(r, ada, at(16, 9), at(16, 10, 10))
-    assert outcome == "refused" and "en punto" in errors[0]
+    assert move(r, ada, at(16, 9), at(16, 10, 10))[0] == "moved"
 
 
 def test_a_started_booking_does_not_jump_machines(app):
