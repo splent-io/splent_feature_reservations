@@ -1437,7 +1437,13 @@ def test_booking_from_the_calendar_says_how_to_change_it(test_client):
     start, end = _slot()
     body = test_client.post(
         "/book",
-        data={"model": "m", "memory_gb": "40", "mode": "model", "start": start, "end": end},
+        data={
+            "model": "m",
+            "memory_gb": "40",
+            "mode": "model",
+            "start": start,
+            "end": end,
+        },
         headers={"Accept": "application/json"},
     ).get_json()
     assert body["ok"] and body["message"].endswith("Púlsala para cambiarla.")
@@ -1631,7 +1637,12 @@ def test_nobody_changes_someone_elses_booking(test_client):
     test_client.get("/logout")
     login(test_client, "eve@us.es", "test1234")
     assert test_client.get(f"/bookings/{rid}/change").status_code == 403
-    assert _change(test_client, rid, **dict(zip(("start", "end"), _slot(days=2)))).status_code == 403
+    assert (
+        _change(
+            test_client, rid, **dict(zip(("start", "end"), _slot(days=2)))
+        ).status_code
+        == 403
+    )
     assert _times(test_client, rid) == before
     assert test_client.get("/bookings/999/change").status_code == 404
 
@@ -1671,9 +1682,7 @@ def test_after_changing_you_only_go_back_to_this_site(test_client, back):
     start, end = _slot(days=2)
     response = _change(test_client, rid, start=start, end=end, back=back)
     assert response.headers["Location"].endswith("/my-bookings")
-    html = test_client.get(f"/bookings/{rid}/change?back={back}").get_data(
-        as_text=True
-    )
+    html = test_client.get(f"/bookings/{rid}/change?back={back}").get_data(as_text=True)
     assert "evil.example" not in html
 
 
@@ -1694,7 +1703,10 @@ def test_other_features_get_where_to_change_a_booking(test_client):
     login(test_client, "ada@us.es", "test1234")
     change_url = app.jinja_env.globals["reservations_change_url"]
     with app.app_context():
-        live_r, over_r = db.session.get(Reservation, live), db.session.get(Reservation, over)
+        live_r, over_r = (
+            db.session.get(Reservation, live),
+            db.session.get(Reservation, over),
+        )
         with app.test_request_context("/sessions/1"):
             from flask_login import login_user
 
