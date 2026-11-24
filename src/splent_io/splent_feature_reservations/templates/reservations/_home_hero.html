@@ -8,6 +8,7 @@
         <p class="hero-actions">
         {% if current_user.is_authenticated %}
             <a class="btn btn-primary" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
+            <a class="btn btn-ghost" href="{{ url_for('reservations.mine') }}">{{ _('My bookings') }}</a>
             <a class="btn btn-ghost" href="{{ url_for('reservations.calendar') }}">{{ _('See the calendar') }}</a>
         {% else %}
             <a class="btn btn-primary" href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a>

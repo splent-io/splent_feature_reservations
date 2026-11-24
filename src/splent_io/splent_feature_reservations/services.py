@@ -621,6 +621,28 @@ class ReservationService(BaseService):
             _announce_pending(r)
         return "moved", r, []
 
+    def get(self, reservation_id):
+        return db.session.get(Reservation, reservation_id)
+
+    def free_until(self, r):
+        """How late ``r`` can end where it is: the start of the first
+        booking after it that leaves no room for it on its machines, or
+        None when nothing booked within the horizon gets in the way."""
+        limit = max(r.end, timeutil.now()) + timedelta(
+            days=_cfg("RESERVATIONS_HORIZON_DAYS", 30)
+        )
+        after = self.repository.live_between(r.end, limit, exclude_id=r.id)
+        whole = node_memory_gb()
+        share = r.gb_per_node
+        moment = timedelta(seconds=1)
+        for s in sorted({b.start for b in after if b.start >= r.end}):
+            if any(
+                peak_gb(after, n, r.end, s + moment) + share > whole
+                for n in r.node_list
+            ):
+                return s
+        return None
+
     def next_free(self, memory_gb, mode, start, end, exclude_id=None):
         """The first time from ``start`` on when something as long as
         [start, end) and holding ``memory_gb`` fits, within the horizon:

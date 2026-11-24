@@ -45,7 +45,7 @@
     <span class="cal-range">{{ monday.day }} {{ months[monday.month - 1] }} – {{ sunday.day }} {{ months[sunday.month - 1] }} {{ sunday.year }}</span>
     <div class="cal-legend">
         <span><i class="l-free"></i>{{ _('Free memory') }}</span>
-        <span><i class="l-mine"></i>{{ _('Yours') }}</span>
+        <span><i class="l-mine"></i>{{ _('Yours: click one to change it') }}</span>
         {% if approval != 'never' %}<span><i class="l-pending"></i>{{ _('Awaiting approval') }}</span>{% endif %}
         <span>{{ _('Wider block = more memory booked') }}</span>
     </div>
@@ -79,7 +79,7 @@
                      data-where="{{ nodes_label(b.r.node_list) }}" data-when="{{ pretty_range(b.r.start, b.r.end) }}"
                      data-memory="{{ b.r.memory_gb }}" data-note="{{ b.r.note or '' }}"
                      {% if b.edit %}data-edit="1"{% endif %} {% if b.started %}data-started="1"{% endif %} {% if movable %}data-movable="1"{% endif %}
-                     title="{{ b.r.owner_name }} · {{ b.r.model }} · {{ b.gb }} GB · {{ pretty_range(b.r.start, b.r.end) }}{% if b.r.status == 'pending' %} ({{ _('pending') }}){% endif %}">
+                     title="{{ b.r.owner_name }} · {{ b.r.model }} · {{ b.gb }} GB · {{ pretty_range(b.r.start, b.r.end) }}{% if b.r.status == 'pending' %} ({{ _('pending') }}){% endif %}{% if b.edit %} · {{ _('click to change it') }}{% endif %}">
                     {% if movable %}<i class="cal-grip top" data-grip="top"></i>{% endif %}
                     <b>{{ b.r.owner_name }}</b>
                     <span>{{ b.gb }} GB · {{ b.r.model }}</span>

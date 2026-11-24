@@ -77,9 +77,9 @@ def _monday_asked() -> date:
     return timeutil.monday_of(d)
 
 
-def _safe_back(default):
+def _safe_path(target, default):
     """Only a path on this site, never somewhere else."""
-    target = request.form.get("back") or ""
+    target = target or ""
     # Browsers read "/\\host" as "//host", and drop tabs and newlines.
     if (
         target.startswith("/")
@@ -89,6 +89,10 @@ def _safe_back(default):
     ):
         return target
     return default
+
+
+def _safe_back(default):
+    return _safe_path(request.form.get("back"), default)
 
 
 def _wants_json() -> bool:
@@ -108,11 +112,13 @@ def _booking_json(r) -> dict:
     }
 
 
-def _confirmation(r, moved=False) -> tuple[str, str]:
-    """What to tell someone whose booking was made or moved, and its tone."""
+def _confirmation(r, moved=False, hint="") -> tuple[str, str]:
+    """What to tell someone whose booking was made or moved, and its tone;
+    ``hint`` says, after it, how to change it."""
     where = nodes_label(r.node_list)
     if r.status == PENDING:
-        return _("Booking on %(where)s awaiting approval.", where=where), "warning"
+        text = _("Booking on %(where)s awaiting approval.", where=where)
+        return f"{text} {hint}".strip(), "warning"
     start, end = timeutil.pretty(r.start), timeutil.pretty(r.end)
     if moved:
         text = _(
@@ -128,7 +134,7 @@ def _confirmation(r, moved=False) -> tuple[str, str]:
             start=start,
             end=end,
         )
-    return text, "success"
+    return f"{text} {hint}".strip(), "success"
 
 
 @reservations_bp.route("/calendar", methods=["GET"])
@@ -183,11 +189,14 @@ def new():
             for e in errors:
                 flash(e, "danger")
             return _form_page(form), 400
-        message, tone = _confirmation(r)
         if _wants_json():
+            message, tone = _confirmation(r, hint=_("Click it to change it."))
             return jsonify(
                 ok=True, message=message, tone=tone, booking=_booking_json(r)
             )
+        message, tone = _confirmation(
+            r, hint=_("Got the time wrong? «Change» fixes it.")
+        )
         flash(message, tone)
         return redirect(url_for("reservations.mine"))
 
@@ -317,6 +326,82 @@ def reschedule(reservation_id):
     return jsonify(ok=True, message=message, tone=tone, booking=_booking_json(r))
 
 
+@reservations_bp.route("/bookings/<int:reservation_id>/change", methods=["GET", "POST"])
+@login_required
+def change(reservation_id):
+    """Change when a booking starts or ends on a page of its own: what the
+    calendar does by dragging, for a phone or for whoever comes from My
+    bookings, a session or the pop-up."""
+    r = reservations.get(reservation_id)
+    if r is None:
+        abort(404)
+    if r.user_id != current_user.id and not is_admin(current_user):
+        abort(403)
+    back = _safe_path(
+        request.form.get("back") or request.args.get("back"),
+        url_for("reservations.mine"),
+    )
+    if not r.is_live or r.end <= timeutil.now():
+        flash(_("That booking is no longer active."), "warning")
+        return redirect(back)
+    started = r.start <= timeutil.now()
+    start_value = timeutil.field_value(r.start)
+    end_value = timeutil.field_value(r.end)
+    errors = []
+    if request.method == "POST":
+        if not ActionForm().validate_on_submit():
+            abort(400)
+        if not started:
+            start_value = str(request.form.get("start", ""))[:20]
+        end_value = str(request.form.get("end", ""))[:20]
+        before = (r.start, r.end)
+        outcome, r, errors = reservations.reschedule(
+            reservation_id,
+            current_user,
+            r.start if started else timeutil.parse_field(start_value),
+            timeutil.parse_field(end_value),
+        )
+        if outcome == "missing":
+            abort(404)
+        if outcome == "gone":
+            flash(_("That booking is no longer active."), "warning")
+            return redirect(back)
+        if not errors:
+            if (r.start, r.end) != before:
+                message, tone = _confirmation(r, moved=True)
+                flash(message, tone)
+            return redirect(back)
+    free_until = reservations.free_until(r)
+    return render_template(
+        "reservations/change.html",
+        r=r,
+        back=back,
+        started=started,
+        start_value=start_value,
+        end_value=end_value,
+        errors=errors,
+        free_until=free_until,
+        **_common(),
+    ), (409 if errors else 200)
+
+
+@reservations_bp.app_template_global("reservations_change_url")
+def _change_url_global(r, back=None):
+    """Where to change ``r``, for other features' pages (a session, its
+    list): None once it is over or for someone it does not belong to."""
+    if (
+        r is None
+        or not current_user.is_authenticated
+        or (r.user_id != current_user.id and not is_admin(current_user))
+        or not r.is_live
+        or r.end <= timeutil.now()
+    ):
+        return None
+    return url_for(
+        "reservations.change", reservation_id=r.id, back=back or request.path
+    )
+
+
 @reservations_bp.route("/my-bookings", methods=["GET"])
 @login_required
 def mine():
@@ -382,6 +467,7 @@ def ending_soon():
             "left": left,
             "text": text,
             "action": url_for("reservations.extend", reservation_id=r.id),
+            "change": url_for("reservations.change", reservation_id=r.id),
             "options": [
                 {
                     "minutes": m,

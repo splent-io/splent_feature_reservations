@@ -91,7 +91,10 @@ def booking_rules(user) -> dict:
 
 
 def machines_now(user) -> dict:
-    """What each machine runs now, as the calendar shows it to anyone signed in."""
+    """How busy each machine is now. What an assistant reads goes to whoever
+    runs it, so it gets the memory and when it frees up, never who booked it
+    or which model they run: that is other people's business. The caller's
+    own bookings are marked as theirs."""
     state = reservations.now_by_node()
     names = node_names()
     out = []
@@ -104,10 +107,9 @@ def machines_now(user) -> dict:
                 "free_gb": max(s["free"], 0),
                 "running": [
                     {
-                        "who": r.owner_name,
-                        "model": r.model,
                         "gb": r.gb_per_node,
                         "until": _when(r.end),
+                        "yours": r.user_id == user.id,
                     }
                     for r in s["bookings"]
                 ],
@@ -211,8 +213,9 @@ MCP_TOOLS = [
         "name": "reservations_machines_now",
         "title": _l("The machines now"),
         "description": (
-            "What each machine is running right now: its memory in use and free, "
-            "and each running booking (who, which model, how much memory, until when)."
+            "How busy each machine is right now: its memory in use and free, and "
+            "for each running booking how much memory it holds, until when, and "
+            "whether it is the caller's. Never who booked it or which model runs."
         ),
         "input_schema": {
             "type": "object",

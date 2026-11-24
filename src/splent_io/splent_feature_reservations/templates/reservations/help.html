@@ -11,6 +11,7 @@
     {% if approval == 'long' %}<li>{{ _('Over %(hours)s h or every machine: an administrator approves them.', hours=max_auto) }}</li>
     {% elif approval == 'always' %}<li>{{ _('An administrator approves them.') }}</li>{% endif %}
     {% set mine_link %}<a href="{{ url_for('reservations.mine') }}">{{ _('My bookings') }}</a>{% endset %}
+    <li>{{ _('Got the time wrong? «Change» in %(link)s, or click the booking in the calendar: it moves, gets longer if the memory is free, or shorter.', link=mine_link) }}</li>
     <li>{{ _('Need more time? «Extend» in %(link)s, if the next slot is free.', link=mine_link) }}</li>
     <li>{{ _('Done early? «End now» in %(link)s.', link=mine_link) }}</li>
 </ul>

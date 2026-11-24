@@ -1,0 +1,88 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('Change booking') }}{% endblock %}
+
+{% block content %}
+<style nonce="{{ csp_nonce() }}">
+.change-steps { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; }
+.change-steps span { font-size: .85rem; color: var(--s-text-secondary, #5b6678); margin-right: .2rem; }
+</style>
+{% set where = nodes_label(r.node_list) %}
+<div class="col-lg-7">
+<div class="mb-4">
+    <h1 class="h2 mb-1"><b>{{ _('Change booking') }}</b></h1>
+    <p class="text-muted mb-1">{{ r.model }} · {{ _('%(gb)s GB of RAM', gb=r.memory_gb) }} · {{ where }}</p>
+    <p class="mb-0">{{ _('Now: %(when)s (%(hours)s h).', when=pretty_range(r.start, r.end), hours='%g' % (r.hours|round(1))) }}
+    {% if r.status == 'pending' %}<span class="badge bg-warning text-dark">{{ r.status_label }}</span>{% endif %}</p>
+</div>
+
+{% if errors %}
+<div class="alert alert-danger" role="alert">
+    {% if errors|length == 1 %}{{ errors[0] }}{% else %}<ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('reservations.change', reservation_id=r.id) }}" novalidate id="change-form">
+    {{ action_form.csrf_token }}
+    <input type="hidden" name="back" value="{{ back }}">
+    <div class="row g-3">
+        <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="change-start">{{ _('From') }}</label>
+            <input class="form-control" type="datetime-local" step="60" id="change-start" name="start" value="{{ start_value }}"{% if started %} disabled{% endif %}>
+        </div>
+        <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="change-end">{{ _('Until') }}</label>
+            <input class="form-control" type="datetime-local" step="60" id="change-end" name="end" value="{{ end_value }}" required>
+        </div>
+    </div>
+    <div class="change-steps" id="change-steps" hidden>
+        <span>{{ _('Ends:') }}</span>
+        {% for m in (-30, 30, 60, 120) %}
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-minutes="{{ m }}">{{ ('−' if m < 0 else '+') ~ reservations_step_label(m|abs) }}</button>
+        {% endfor %}
+    </div>
+    <ul class="form-text ps-3 mt-3">
+        {% if started %}<li>{{ _('It has started: only its end can change.') }}</li>
+        {% else %}<li>{{ _('It can move to another day or time; if its machine is full then, it goes to another one.') }}</li>{% endif %}
+        {% if free_until %}<li>{{ _('Where it is, it can last until %(when)s: someone has booked after that.', when=pretty(free_until)) }}</li>
+        {% else %}<li>{{ _('Nothing is booked after it on %(where)s: it can last longer.', where=where) }}</li>{% endif %}
+        <li>{{ _('To end sooner, bring «Until» forward.') }}</li>
+        {% if approval == 'long' %}<li>{{ _('Over %(hours)s h or every machine: an administrator approves them.', hours=max_auto) }}</li>{% endif %}
+    </ul>
+    <div class="mt-4 d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-primary" type="submit">{{ _('Save') }}</button>
+        <a class="btn btn-link" href="{{ back }}">{{ _('Back') }}</a>
+    </div>
+</form>
+
+{% set ends_now = started %}
+<form method="POST" action="{{ url_for('reservations.cancel', reservation_id=r.id) }}" class="mt-4 pt-3 border-top"
+      data-confirm-tone="danger" data-confirm-title="{{ _('Cancel booking') }}"
+      data-confirm-button="{{ _('End now') if ends_now else _('Cancel booking') }}"
+      data-confirm="{{ _('The booking on %(where)s ends now.', where=where) if ends_now else _('The booking on %(where)s (%(when)s) will be cancelled.', where=where, when=pretty_range(r.start, r.end)) }}">
+    {{ action_form.csrf_token }}
+    <input type="hidden" name="back" value="{{ back }}">
+    <button class="btn btn-outline-danger btn-sm" type="submit">{% if ends_now %}{{ _('End now') }}{% else %}{{ _('Cancel booking') }}{% endif %}</button>
+</form>
+</div>
+
+<script nonce="{{ csp_nonce() }}">
+(function () {
+  // The step buttons move «Until» by their minutes, from what it says now.
+  var end = document.getElementById('change-end');
+  var steps = document.getElementById('change-steps');
+  if (!end || !steps) return;
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  steps.hidden = false;
+  steps.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-minutes]');
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(end.value);
+    if (!b || !m) return;
+    var d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5] + Number(b.dataset.minutes));
+    end.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    end.focus();
+  });
+})();
+</script>
+{% endblock %}

@@ -14,7 +14,10 @@
     <h2 class="h3 mb-2" id="extend-title">{{ _('Your booking is ending') }}</h2>
     <p class="mb-3" id="extend-text"></p>
     <div class="d-flex flex-wrap gap-2 mb-3" id="extend-options"></div>
-    <button type="button" class="btn btn-link text-muted px-0" id="extend-no">{{ _('No, thanks') }}</button>
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+      <a class="btn btn-link px-0" id="extend-other" href="{{ url_for('reservations.mine') }}">{{ _('Another time…') }}</a>
+      <button type="button" class="btn btn-link text-muted px-0" id="extend-no">{{ _('No, thanks') }}</button>
+    </div>
   </form>
 </dialog>
 <script nonce="{{ csp_nonce() }}">
@@ -25,6 +28,7 @@
   var form = document.getElementById("extend-form");
   var text = document.getElementById("extend-text");
   var options = document.getElementById("extend-options");
+  var other = document.getElementById("extend-other");
   var shown = null;
 
   function said(key) {
@@ -38,6 +42,7 @@
   function show(r) {
     shown = r.key;
     form.action = r.action;
+    if (r.change) other.href = r.change + "?back=" + encodeURIComponent(location.pathname);
     text.textContent = r.text;
     options.replaceChildren();
     r.options.forEach(function (o, i) {

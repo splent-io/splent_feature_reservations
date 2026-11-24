@@ -112,15 +112,24 @@ def test_my_bookings_are_mine_alone(app):
     )
 
 
-def test_the_machines_now_show_what_runs(app, monkeypatch):
+def test_the_machines_now_show_how_busy_they_are(app, monkeypatch):
     ada = person()
     book(ada, at(16, 10), at(16, 12), gb=30)
     monkeypatch.setattr(timeutil, "now", lambda: at(16, 11))
     now = mcp_tools.machines_now(ada)
     running = [r for m in now["machines"] for r in m["running"]]
-    assert (
-        running
-        and running[0]["who"] == "ada"
-        and running[0]["until"] == "2026-11-16T12:00"
-    )
+    assert running == [{"gb": 30, "until": "2026-11-16T12:00", "yours": True}]
     assert sum(m["used_gb"] for m in now["machines"]) == 30
+
+
+def test_the_machines_now_never_say_who_or_which_model(app, monkeypatch):
+    """What an assistant reads goes to whoever runs it: someone else's
+    booking is memory and an end, nothing about the person or the model."""
+    ada, eve = person(), person("eve@us.es")
+    book(eve, at(16, 10), at(16, 12), gb=30, model="secret-lab/unreleased-7b")
+    monkeypatch.setattr(timeutil, "now", lambda: at(16, 11))
+    now = mcp_tools.machines_now(ada)
+    running = [r for m in now["machines"] for r in m["running"]]
+    assert running == [{"gb": 30, "until": "2026-11-16T12:00", "yours": False}]
+    text = repr(now)
+    assert "eve" not in text and "unreleased" not in text and "secret-lab" not in text

@@ -1393,3 +1393,313 @@ def test_the_form_starts_with_the_times(test_client):
     )
     assert 'id="book-room"' in html and 'id="book-where"' in html
     assert "/book/room" in html
+
+
+# -- changing a booking, from wherever it shows --------------------------------
+
+
+def _change(client, rid, **data):
+    return client.post(f"/bookings/{rid}/change", data=data)
+
+
+def _field(client, delta):
+    """The form value of now + ``delta``, in local time."""
+    with client.application.app_context():
+        return timeutil.field_value(_utc_naive(delta))
+
+
+def _local(client, utc):
+    with client.application.app_context():
+        return timeutil.field_value(utc)
+
+
+def test_my_bookings_offers_cambiar_on_what_is_live(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _future(test_client, uid)
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    assert f'href="/bookings/{rid}/change?back=/my-bookings"' in html
+    assert ">Cambiar</a>" in html
+    assert "«Cambiar» la mueve, la alarga" in html
+
+
+def test_after_booking_the_message_says_it_can_be_changed(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    html = _book(test_client).get_data(as_text=True)
+    assert "Reserva confirmada: Spark 1" in html
+    assert "¿Te has equivocado de hora? «Cambiar» lo arregla." in html
+
+
+def test_booking_from_the_calendar_says_how_to_change_it(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    start, end = _slot()
+    body = test_client.post(
+        "/book",
+        data={"model": "m", "memory_gb": "40", "mode": "model", "start": start, "end": end},
+        headers={"Accept": "application/json"},
+    ).get_json()
+    assert body["ok"] and body["message"].endswith("Púlsala para cambiarla.")
+
+
+def test_the_calendar_says_yours_can_be_changed(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    day = _slot()[0][:10]
+    html = test_client.get(f"/calendar?week={day}").get_data(as_text=True)
+    assert "Tuyas: pulsa una para cambiarla" in html
+    assert "· pulsa para cambiarla" in html
+
+
+def test_the_calendar_does_not_offer_to_change_someone_elses(test_client):
+    _make_user(test_client, "ada@us.es")
+    _make_user(test_client, "eve@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    test_client.get("/logout")
+    login(test_client, "eve@us.es", "test1234")
+    day = _slot()[0][:10]
+    html = test_client.get(f"/calendar?week={day}").get_data(as_text=True)
+    assert "· pulsa para cambiarla" not in html
+
+
+def test_the_pop_up_also_offers_another_time(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _running(test_client, uid)
+    login(test_client, "ada@us.es", "test1234")
+    r = test_client.get("/bookings/ending-soon").get_json()["reservation"]
+    assert r["change"] == f"/bookings/{rid}/change"
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    assert 'id="extend-other"' in html and "Otra hora…" in html
+
+
+def test_home_and_rules_point_to_changing_it(test_client):
+    _make_user(test_client, "ada@us.es")
+    rules = test_client.get("/rules").get_data(as_text=True)
+    assert "¿Te has equivocado de hora? «Cambiar» en" in rules
+
+
+def test_the_change_page_shows_the_booking_and_its_times(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    rid = _id_of(test_client, "ada@us.es")
+    start, end = _slot()
+    html = test_client.get(f"/bookings/{rid}/change").get_data(as_text=True)
+    assert "Cambiar la reserva" in html and "Qwen/Qwen2.5-32B-Instruct" in html
+    assert f'name="start" value="{start}"' in html
+    assert f'name="end" value="{end}"' in html
+    assert "Después no hay nada reservado en Spark 1: puede durar más." in html
+    assert 'data-minutes="-30"' in html and 'data-minutes="120"' in html
+
+
+def test_making_a_booking_longer_when_the_memory_is_free(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client, hours=2)
+    rid = _id_of(test_client, "ada@us.es")
+    start, _end = _slot(hours=2)
+    _start, later = _slot(hours=5)
+    response = _change(test_client, rid, start=start, end=later, back="/my-bookings")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/my-bookings")
+    s, e, _nodes, status = _times(test_client, rid)
+    assert (_local(test_client, s), _local(test_client, e)) == (start, later)
+    assert status == CONFIRMED
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    assert "Reserva cambiada: Spark 1" in html
+
+
+def test_making_a_booking_shorter(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client, hours=4)
+    rid = _id_of(test_client, "ada@us.es")
+    start, sooner = _slot(hours=1)
+    assert _change(test_client, rid, start=start, end=sooner).status_code == 302
+    assert _local(test_client, _times(test_client, rid)[1]) == sooner
+
+
+def test_moving_a_booking_to_another_day(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    rid = _id_of(test_client, "ada@us.es")
+    start, end = _slot(days=3, hour=16, hours=2)
+    assert _change(test_client, rid, start=start, end=end).status_code == 302
+    s, e, _nodes, _status = _times(test_client, rid)
+    assert (_local(test_client, s), _local(test_client, e)) == (start, end)
+
+
+def test_saving_without_changing_anything_says_nothing(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    rid = _id_of(test_client, "ada@us.es")
+    test_client.get("/my-bookings")  # takes the booking's own message
+    start, end = _slot()
+    assert _change(test_client, rid, start=start, end=end).status_code == 302
+    assert "Reserva cambiada" not in test_client.get("/my-bookings").get_data(
+        as_text=True
+    )
+
+
+def test_a_running_booking_keeps_its_start(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _running(test_client, uid, left=timedelta(hours=1))
+    login(test_client, "ada@us.es", "test1234")
+    before = _times(test_client, rid)[0]
+    html = test_client.get(f"/bookings/{rid}/change").get_data(as_text=True)
+    assert "Ya ha empezado" in html
+    assert re.search(r'id="change-start"[^>]*disabled', html)
+    later = _field(test_client, timedelta(hours=2))
+    elsewhere, _end = _slot(days=2)
+    assert _change(test_client, rid, start=elsewhere, end=later).status_code == 302
+    s, e, _nodes, _status = _times(test_client, rid)
+    assert s == before and _local(test_client, e) == later
+
+
+def _eve_after(client, eve, nodes="1", gb=101):
+    """Eve books, on ``nodes``, from 10 minutes from now for three hours."""
+    with client.application.app_context():
+        db.session.add(
+            Reservation(
+                user_id=eve,
+                model="m",
+                memory_gb=gb,
+                mode="model",
+                nodes=nodes,
+                start=_utc_naive(timedelta(minutes=10)),
+                end=_utc_naive(timedelta(hours=3)),
+            )
+        )
+        db.session.commit()
+
+
+def test_the_change_page_says_until_when_it_can_last(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    eve = _make_user(test_client, "eve@us.es")
+    rid = _running(test_client, uid)
+    _eve_after(test_client, eve)
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get(f"/bookings/{rid}/change").get_data(as_text=True)
+    assert "Donde está, puede durar hasta el" in html
+    assert "después ha reservado otra persona" in html
+
+
+def test_longer_into_someone_elses_booking_says_why_and_changes_nothing(
+    test_client,
+):
+    uid = _make_user(test_client, "ada@us.es")
+    eve = _make_user(test_client, "eve@us.es")
+    rid = _running(test_client, uid)
+    _eve_after(test_client, eve)
+    login(test_client, "ada@us.es", "test1234")
+    before = _times(test_client, rid)
+    later = _field(test_client, timedelta(hours=2))
+    response = _change(test_client, rid, end=later)
+    assert response.status_code == 409
+    html = response.get_data(as_text=True)
+    assert "Alguien ha reservado esa memoria después" in html
+    assert f'name="end" value="{later}"' in html
+    assert _times(test_client, rid) == before
+
+
+def test_what_the_rules_refuse_is_shown_and_changes_nothing(test_client):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    rid = _id_of(test_client, "ada@us.es")
+    before = _times(test_client, rid)
+    response = _change(
+        test_client, rid, start="2020-01-01T10:00", end="2020-01-01T12:00"
+    )
+    assert response.status_code == 409
+    assert "ya ha pasado" in response.get_data(as_text=True)
+    assert _times(test_client, rid) == before
+
+
+def test_nobody_changes_someone_elses_booking(test_client):
+    _make_user(test_client, "ada@us.es")
+    _make_user(test_client, "eve@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    rid = _id_of(test_client, "ada@us.es")
+    before = _times(test_client, rid)
+    test_client.get("/logout")
+    login(test_client, "eve@us.es", "test1234")
+    assert test_client.get(f"/bookings/{rid}/change").status_code == 403
+    assert _change(test_client, rid, **dict(zip(("start", "end"), _slot(days=2)))).status_code == 403
+    assert _times(test_client, rid) == before
+    assert test_client.get("/bookings/999/change").status_code == 404
+
+
+def test_an_administrator_can_change_anyones_booking(test_client):
+    _make_user(test_client, "ada@us.es")
+    _make_user(test_client, "boss@us.es", role="admin")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    rid = _id_of(test_client, "ada@us.es")
+    test_client.get("/logout")
+    login(test_client, "boss@us.es", "test1234")
+    start, end = _slot(days=2)
+    assert _change(test_client, rid, start=start, end=end).status_code == 302
+    assert _local(test_client, _times(test_client, rid)[1]) == end
+
+
+def test_a_booking_that_is_over_cannot_be_changed(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _future(test_client, uid, status=CANCELLED)
+    login(test_client, "ada@us.es", "test1234")
+    response = test_client.get(f"/bookings/{rid}/change")
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/my-bookings")
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    assert "Esa reserva ya no está activa." in html
+
+
+@pytest.mark.parametrize(
+    "back", ["https://evil.example/", "//evil.example/", "/\\evil.example"]
+)
+def test_after_changing_you_only_go_back_to_this_site(test_client, back):
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client)
+    rid = _id_of(test_client, "ada@us.es")
+    start, end = _slot(days=2)
+    response = _change(test_client, rid, start=start, end=end, back=back)
+    assert response.headers["Location"].endswith("/my-bookings")
+    html = test_client.get(f"/bookings/{rid}/change?back={back}").get_data(
+        as_text=True
+    )
+    assert "evil.example" not in html
+
+
+def test_changing_needs_an_account(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _future(test_client, uid)
+    assert test_client.get(f"/bookings/{rid}/change").status_code in (302, 401)
+    assert _change(test_client, rid, end="2030-01-01T10:00").status_code in (302, 401)
+
+
+def test_other_features_get_where_to_change_a_booking(test_client):
+    """A session page (lab_sessions) links to it through a template global."""
+    uid = _make_user(test_client, "ada@us.es")
+    _make_user(test_client, "eve@us.es")
+    live = _future(test_client, uid)
+    over = _future(test_client, uid, status=CANCELLED, days=2)
+    app = test_client.application
+    login(test_client, "ada@us.es", "test1234")
+    change_url = app.jinja_env.globals["reservations_change_url"]
+    with app.app_context():
+        live_r, over_r = db.session.get(Reservation, live), db.session.get(Reservation, over)
+        with app.test_request_context("/sessions/1"):
+            from flask_login import login_user
+
+            login_user(db.session.get(User, uid))
+            assert change_url(live_r) == f"/bookings/{live}/change?back=/sessions/1"
+            assert change_url(over_r) is None
+            login_user(db.session.query(User).filter_by(email="eve@us.es").one())
+            assert change_url(live_r) is None
