@@ -100,9 +100,14 @@ def test_a_machine_with_no_memory_left_is_full_until_the_first_end(test_app):
 
 
 def test_someone_outside_can_also_ask_for_an_account(test_app):
+    """Where the product has signup the hero offers it; where it has not
+    (the neutral app a release gates on), nothing leads to a missing page."""
     html = _hero(test_app)
-    assert "/signup/" in html
     assert "Reserva por horas" in html
+    if "signup.show_signup_form" in test_app.view_functions:
+        assert "/signup/" in html
+    else:
+        assert "/signup/" not in html
 
 
 def test_the_login_and_signup_column_says_what_the_site_is(test_app):
