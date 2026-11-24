@@ -7,7 +7,7 @@
 <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
     <div>
         <h1 class="h2 mb-1"><b>{{ _('Calendar') }}</b></h1>
-        <p class="text-muted small mb-0">{{ _('Drag over a free space to book it.') }}</p>
+        <p class="text-muted small mb-0">{{ _('Drag over a free space to book it; click one of yours to change it.') }}</p>
     </div>
     <a class="btn btn-primary" href="{{ url_for('reservations.new') }}">{{ _('Book') }}</a>
 </div>
@@ -27,7 +27,7 @@
         </div>
         {% if s.bookings %}
         <ul class="cal-who">
-            {% for r in s.bookings %}<li><span class="cal-dot res-c{{ r.user_id % 8 }}"></span>{{ r.owner_name }} · {{ r.model }} · {{ r.gb_per_node }} GB · {{ _('until %(time)s', time=pretty(r.end, false)) }}</li>{% endfor %}
+            {% for r in s.bookings %}<li><span class="cal-dot res-c{{ r.user_id % 8 }}"></span>{{ r.owner_name }} · {{ r.model }} · {{ r.gb_per_node }} GB · {{ _('until %(time)s', time=pretty(r.end, false)) }}{% set change_url = reservations_change_url(r) %}{% if change_url %} · <a href="{{ change_url }}">{{ _('change') }}</a>{% endif %}</li>{% endfor %}
         </ul>
         {% else %}
         <p class="cal-who mb-0">{{ _('%(gb)s GB free to book', gb=s.total) }}</p>

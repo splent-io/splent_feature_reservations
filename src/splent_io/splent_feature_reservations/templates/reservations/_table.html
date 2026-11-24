@@ -26,7 +26,7 @@
                 {% set enter = row_entry(r) if row_entry is defined else none %}
                 {% if enter %}<a class="btn btn-primary btn-sm" href="{{ enter.url }}">{{ enter.label }}</a>{% endif %}
                 {% if r.is_live and (now is not defined or r.end > now) %}
-                <a class="btn btn-outline-primary btn-sm" href="{{ url_for('reservations.change', reservation_id=r.id, back=request.path) }}">{{ _('Change') }}</a>
+                <a class="btn btn-outline-primary btn-sm" href="{{ url_for('reservations.change', reservation_id=r.id, back=request.path) }}">{{ _('Change time') }}</a>
                 {% endif %}
                 {% set steps = extend_options.get(r.id, []) if extend_options is defined else [] %}
                 {% if steps %}

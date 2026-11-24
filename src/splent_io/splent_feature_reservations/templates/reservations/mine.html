@@ -12,7 +12,7 @@
 
 <h2 class="h5 mb-1">{{ _('Upcoming and running') }}</h2>
 {% if upcoming %}
-    <p class="text-muted small mb-3">{{ _('Got the time wrong, or need more or less? «Change» moves it, makes it longer (if the memory is free) or shorter.') }}</p>
+    <p class="text-muted small mb-3">{{ _('Got the time wrong, or need more or less? «Change time» moves it, makes it longer (if the memory is free) or shorter.') }}</p>
     {% with rows=upcoming, actions=true, show_owner=false %}{% include "reservations/_table.html" %}{% endwith %}
 {% else %}
     <div class="empty-state mb-4">

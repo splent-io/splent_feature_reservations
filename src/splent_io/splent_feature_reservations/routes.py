@@ -195,7 +195,7 @@ def new():
                 ok=True, message=message, tone=tone, booking=_booking_json(r)
             )
         message, tone = _confirmation(
-            r, hint=_("Got the time wrong? «Change» fixes it.")
+            r, hint=_("Got the time wrong? «Change time» fixes it.")
         )
         flash(message, tone)
         return redirect(url_for("reservations.mine"))

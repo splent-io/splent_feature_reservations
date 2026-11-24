@@ -5,6 +5,7 @@
 {% block content %}
 <style nonce="{{ csp_nonce() }}">
 .change-steps { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; }
+#change-start:disabled { background: var(--s-surface-hover, #f4f6fa); color: var(--s-text-secondary, #5b6678); }
 .change-steps span { font-size: .85rem; color: var(--s-text-secondary, #5b6678); margin-right: .2rem; }
 </style>
 {% set where = nodes_label(r.node_list) %}

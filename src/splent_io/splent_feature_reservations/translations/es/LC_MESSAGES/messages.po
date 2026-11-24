@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-24 20:48+0000\n"
+"POT-Creation-Date: 2026-11-24 21:05+0000\n"
 "PO-Revision-Date: 2026-11-13 14:08+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -104,13 +104,13 @@ msgstr "GB"
 
 #: src/splent_io/splent_feature_reservations/forms.py:39
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:133
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:30
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:31
 msgid "From"
 msgstr "Desde"
 
 #: src/splent_io/splent_feature_reservations/forms.py:40
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:137
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:34
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:35
 msgid "Until"
 msgstr "Hasta"
 
@@ -201,7 +201,7 @@ msgid "Click it to change it."
 msgstr "Púlsala para cambiarla."
 
 #: src/splent_io/splent_feature_reservations/routes.py:198
-msgid "Got the time wrong? «Change» fixes it."
+msgid "Got the time wrong? «Change time» fixes it."
 msgstr "¿Te has equivocado de hora? «Cambiar» lo arregla."
 
 #: src/splent_io/splent_feature_reservations/routes.py:265
@@ -522,7 +522,7 @@ msgstr "2 · Qué y cuánto"
 #: src/splent_io/splent_feature_reservations/templates/reservations/_booking_fields.html:116
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:14
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:20
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:14
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:15
 #, python-format
 msgid "%(gb)s GB of RAM"
 msgstr "%(gb)s GB de RAM"
@@ -751,7 +751,7 @@ msgid "Running"
 msgstr "En curso"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:29
-msgid "Change"
+msgid "Change time"
 msgstr "Cambiar"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:36
@@ -762,29 +762,29 @@ msgstr "Alargar"
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:49
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:147
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:167
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:60
 #: src/splent_io/splent_feature_reservations/templates/reservations/change.html:61
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:65
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:62
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:66
 msgid "Cancel booking"
 msgstr "Cancelar reserva"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:49
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:53
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:168
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:61
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:65
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:62
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:66
 msgid "End now"
 msgstr "Terminar ya"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:50
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:62
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:63
 #, python-format
 msgid "The booking on %(where)s ends now."
 msgstr "La reserva en %(where)s termina ahora."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:50
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:169
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:62
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:63
 #, python-format
 msgid "The booking on %(where)s (%(when)s) will be cancelled."
 msgstr "Se cancelará la reserva en %(where)s (%(when)s)."
@@ -824,8 +824,10 @@ msgid "Upcoming"
 msgstr "Próximas"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:10
-msgid "Drag over a free space to book it."
-msgstr "Arrastra sobre un hueco libre para reservar."
+msgid "Drag over a free space to book it; click one of yours to change it."
+msgstr ""
+"Arrastra sobre un hueco libre para reservar; pulsa una tuya para "
+"cambiarla."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:22
 msgid "Shared"
@@ -836,6 +838,10 @@ msgstr "Compartido"
 #, python-format
 msgid "%(used)s of %(total)s GB booked"
 msgstr "%(used)s de %(total)s GB reservados"
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:30
+msgid "change"
+msgstr "cambiar"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:33
 #, python-format
@@ -891,12 +897,12 @@ msgid "Where"
 msgstr "Dónde"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:141
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:45
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:46
 msgid "It has started: only its end can change."
 msgstr "Ya ha empezado: solo puede cambiar su final."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:145
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:53
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:54
 msgid "Save"
 msgstr "Guardar"
 
@@ -928,20 +934,20 @@ msgid "Something went wrong. Try again."
 msgstr "Algo ha fallado. Inténtalo de nuevo."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/change.html:3
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:13
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:14
 msgid "Change booking"
 msgstr "Cambiar la reserva"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:15
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:16
 #, python-format
 msgid "Now: %(when)s (%(hours)s h)."
 msgstr "Ahora: %(when)s (%(hours)s h)."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:39
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:40
 msgid "Ends:"
 msgstr "Acaba:"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:46
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:47
 msgid ""
 "It can move to another day or time; if its machine is full then, it goes "
 "to another one."
@@ -949,30 +955,30 @@ msgstr ""
 "Puede pasar a otro día u otra hora; si su máquina está llena entonces, va"
 " a otra."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:47
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:48
 #, python-format
 msgid "Where it is, it can last until %(when)s: someone has booked after that."
 msgstr ""
 "Donde está, puede durar hasta el %(when)s: después ha reservado otra "
 "persona."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:48
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:49
 #, python-format
 msgid "Nothing is booked after it on %(where)s: it can last longer."
 msgstr "Después no hay nada reservado en %(where)s: puede durar más."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:49
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:50
 msgid "To end sooner, bring «Until» forward."
 msgstr "Para que acabe antes, adelanta «Hasta»."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:50
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:51
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:11
 #: src/splent_io/splent_feature_reservations/templates/reservations/new.html:9
 #, python-format
 msgid "Over %(hours)s h or every machine: an administrator approves them."
 msgstr "Más de %(hours)s h o todos los equipos: las aprueba un administrador."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:54
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:55
 msgid "Back"
 msgstr "Volver"
 
@@ -1003,8 +1009,8 @@ msgstr "Las aprueba un administrador."
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:14
 #, python-format
 msgid ""
-"Got the time wrong? «Change» in %(link)s, or click the booking in the "
-"calendar: it moves, gets longer if the memory is free, or shorter."
+"Got the time wrong? «Change time» in %(link)s, or click the booking in "
+"the calendar: it moves, gets longer if the memory is free, or shorter."
 msgstr ""
 "¿Te has equivocado de hora? «Cambiar» en %(link)s, o pulsa la reserva en "
 "el calendario: se mueve, se alarga si la memoria está libre, o se acorta."
@@ -1025,8 +1031,8 @@ msgstr "Próximas y en curso"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/mine.html:15
 msgid ""
-"Got the time wrong, or need more or less? «Change» moves it, makes it "
-"longer (if the memory is free) or shorter."
+"Got the time wrong, or need more or less? «Change time» moves it, makes "
+"it longer (if the memory is free) or shorter."
 msgstr ""
 "¿Te has equivocado de hora o necesitas más o menos tiempo? «Cambiar» la "
 "mueve, la alarga (si la memoria está libre) o la acorta."
@@ -1154,4 +1160,36 @@ msgstr "Anteriores"
 
 #~ msgid "Yours"
 #~ msgstr "Tuyas"
+
+#~ msgid "Got the time wrong? «Change» fixes it."
+#~ msgstr "¿Te has equivocado de hora? «Cambiar» lo arregla."
+
+#~ msgid "Change"
+#~ msgstr "Cambiar"
+
+#~ msgid "Drag over a free space to book it."
+#~ msgstr "Arrastra sobre un hueco libre para reservar."
+
+#~ msgid ""
+#~ "Got the time wrong? «Change» in "
+#~ "%(link)s, or click the booking in "
+#~ "the calendar: it moves, gets longer "
+#~ "if the memory is free, or shorter."
+#~ msgstr ""
+#~ "¿Te has equivocado de hora? «Cambiar»"
+#~ " en %(link)s, o pulsa la reserva "
+#~ "en el calendario: se mueve, se "
+#~ "alarga si la memoria está libre, o"
+#~ " se acorta."
+
+#~ msgid ""
+#~ "Got the time wrong, or need more"
+#~ " or less? «Change» moves it, makes"
+#~ " it longer (if the memory is "
+#~ "free) or shorter."
+#~ msgstr ""
+#~ "¿Te has equivocado de hora o "
+#~ "necesitas más o menos tiempo? «Cambiar»"
+#~ " la mueve, la alarga (si la "
+#~ "memoria está libre) o la acorta."
 
