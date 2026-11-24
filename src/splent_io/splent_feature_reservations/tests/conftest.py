@@ -12,6 +12,7 @@ def plain_form(monkeypatch):
     monkeypatch.setattr(registry, "_resolvers", [])
     monkeypatch.setattr(registry, "_cached", [])
     monkeypatch.setattr(registry, "_normalizers", [])
+    monkeypatch.setattr(registry, "_preferences", [])
 
 
 @pytest.fixture(autouse=True)

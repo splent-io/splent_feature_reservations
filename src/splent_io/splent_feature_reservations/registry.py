@@ -17,6 +17,9 @@
   returns each model (lowercase) and ``(seconds, measured)``: what its start
   will take, download included when it is not cached, and whether that was
   measured or worked out (from its size, say).
+- ``register_node_preference(func)``: ``func(user)`` returns the machines
+  (numbers) where that person's bookings had better go (where their group's
+  data is): a booking goes there when it fits, and elsewhere when it does not.
 """
 
 _suggestions = []
@@ -25,6 +28,7 @@ _cached = []
 _normalizers = []
 _start_times = []
 _estimators = []
+_preferences = []
 
 
 def _add(registry, func):
@@ -54,6 +58,26 @@ def register_start_times(func):
 
 def register_start_estimator(func):
     _add(_estimators, func)
+
+
+def register_node_preference(func):
+    _add(_preferences, func)
+
+
+def preferred_nodes(user) -> set:
+    """The machines the preferences ask for ``user``: one that fails is left
+    out, so a booking is never refused because of it."""
+    out = set()
+    if user is None:
+        return out
+    for func in _preferences:
+        try:
+            out |= {int(n) for n in (func(user) or ())}
+        except Exception:
+            from flask import current_app
+
+            current_app.logger.exception("a node preference failed")
+    return out
 
 
 def _minutes(seconds) -> int:

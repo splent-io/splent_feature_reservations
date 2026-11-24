@@ -26,6 +26,7 @@ from splent_io.splent_feature_reservations.registry import (
     normalize_model,
     resolve_model,
     resolves_models,
+    preferred_nodes,
 )
 from splent_io.splent_feature_reservations.repositories import ReservationRepository
 
@@ -199,7 +200,7 @@ def _time_errors(start, end, admin, t) -> list[str]:
     return errors
 
 
-def _fit(share, needed, free) -> tuple[list[int], list[str]]:
+def _fit(share, needed, free, prefer=()) -> tuple[list[int], list[str]]:
     """The machines for something that holds ``share`` GB on each of
     ``needed`` of them, given the memory ``free`` on each.
 
@@ -211,7 +212,10 @@ def _fit(share, needed, free) -> tuple[list[int], list[str]]:
     before booking."""
     fitting = [n for n in sorted(free) if free[n] >= share]
     if len(fitting) >= needed:
-        return sorted(sorted(fitting, key=lambda n: (-free[n], n))[:needed]), []
+        # The machines the person had better use (``prefer``: where their
+        # group's data is) first, when they fit.
+        order = sorted(fitting, key=lambda n: (n not in prefer, -free[n], n))
+        return sorted(order[:needed]), []
     if needed == 1:
         return [], [
             _(
@@ -480,7 +484,9 @@ class ReservationService(BaseService):
         # What it holds on each machine: a model split over two holds half
         # on each.
         share = math.ceil(memory_gb / needed)
-        nodes, errors = _fit(share, needed, self.free_gb(start, end))
+        nodes, errors = _fit(
+            share, needed, self.free_gb(start, end), preferred_nodes(user)
+        )
         if errors:
             slot = self.next_free(memory_gb, mode, start, end)
             if slot is not None:
@@ -587,7 +593,7 @@ class ReservationService(BaseService):
                         )
                     ],
                 )
-            nodes, errors = _fit(share, len(r.node_list), free)
+            nodes, errors = _fit(share, len(r.node_list), free, preferred_nodes(r.user))
             if errors:
                 return "refused", r, errors
         status = r.status

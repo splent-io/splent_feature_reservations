@@ -1783,3 +1783,58 @@ def test_the_change_page_offers_as_far_as_it_is_free(test_client):
     limit = _field(test_client, timedelta(minutes=10))
     assert f'data-end="{limit}"' in html and "Hasta donde esté libre" in html
     assert 'data-minutes="240"' in html and 'data-minutes="1440"' in html
+
+
+# -- where a person's group has its data -------------------------------------------
+
+
+def test_a_booking_goes_where_its_owner_had_better_be_when_it_fits(
+    test_client, monkeypatch
+):
+    from splent_io.splent_feature_reservations import registry
+
+    ada = _make_user(test_client, "ada@us.es")
+    _make_user(test_client, "eve@us.es")
+    monkeypatch.setattr(
+        registry, "_preferences", [lambda user: {2} if user.id == ada else set()]
+    )
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client, gb=40)  # both free: Spark 2, where ada's data is
+    _book(test_client, gb=60, days=2)  # Spark 2 again
+    test_client.get("/logout")
+    login(test_client, "eve@us.es", "test1234")
+    _book(test_client, gb=40, days=3)  # eve has no preference: Spark 1
+    assert _all(test_client) == [
+        ("ada@us.es", "2", CONFIRMED),
+        ("ada@us.es", "2", CONFIRMED),
+        ("eve@us.es", "1", CONFIRMED),
+    ]
+
+
+def test_a_preferred_machine_that_is_full_leaves_the_other(test_client, monkeypatch):
+    from splent_io.splent_feature_reservations import registry
+
+    _make_user(test_client, "ada@us.es")
+    _make_user(test_client, "eve@us.es")
+    login(test_client, "eve@us.es", "test1234")
+    _book(test_client, gb=100)  # Spark 1
+    _book(test_client, gb=100)  # Spark 2
+    test_client.get("/logout")
+    monkeypatch.setattr(registry, "_preferences", [lambda user: {2}])
+    login(test_client, "ada@us.es", "test1234")
+    _book(test_client, gb=10)  # Spark 2 has 10 left as well as Spark 1
+    assert _all(test_client)[-1][1] == "2"
+    _book(test_client, gb=10, days=1)  # Spark 2 is full now: Spark 1
+    assert _all(test_client)[-1][1] == "1"
+
+
+def test_a_preference_that_fails_never_refuses_a_booking(test_client, monkeypatch):
+    from splent_io.splent_feature_reservations import registry
+
+    def broken(user):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(registry, "_preferences", [broken])
+    _make_user(test_client, "ada@us.es")
+    login(test_client, "ada@us.es", "test1234")
+    assert "Reserva confirmada" in _book(test_client).get_data(as_text=True)
