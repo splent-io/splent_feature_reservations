@@ -60,6 +60,7 @@ def _common():
         "node_memory": node_memory_gb(),
         "pretty": timeutil.pretty,
         "pretty_range": timeutil.pretty_range,
+        "field_value": timeutil.field_value,
         "nodes_label": nodes_label,
         "action_form": ActionForm(),
         "approval": approval_mode(),
@@ -414,6 +415,9 @@ def mine():
         extend_options={
             r.id: reservations.extension_options(r, current_user) for r in upcoming
         },
+        # How late each can end where it is (None: nothing in the way), for
+        # «Alargar»'s «all that is free».
+        free_until={r.id: reservations.free_until(r) for r in upcoming},
         **_common(),
     )
 

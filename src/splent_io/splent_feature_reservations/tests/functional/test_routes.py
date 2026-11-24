@@ -1478,7 +1478,7 @@ def test_the_pop_up_also_offers_another_time(test_client):
     r = test_client.get("/bookings/ending-soon").get_json()["reservation"]
     assert r["change"] == f"/bookings/{rid}/change"
     html = test_client.get("/my-bookings").get_data(as_text=True)
-    assert 'id="extend-other"' in html and "Otra hora…" in html
+    assert 'id="extend-other"' in html and "Hasta la hora que quieras…" in html
 
 
 def test_home_and_rules_point_to_changing_it(test_client):
@@ -1715,3 +1715,71 @@ def test_other_features_get_where_to_change_a_booking(test_client):
             assert change_url(over_r) is None
             login_user(db.session.query(User).filter_by(email="eve@us.es").one())
             assert change_url(live_r) is None
+
+
+# -- as long as you like ---------------------------------------------------------
+
+
+def _eve_moves(client, hours):
+    """Eve's booking starts ``hours`` from now instead, for three hours."""
+    with client.application.app_context():
+        r = db.session.get(Reservation, _id_of(client, "eve@us.es"))
+        r.start = _utc_naive(timedelta(hours=hours))
+        r.end = _utc_naive(timedelta(hours=hours + 3))
+        db.session.commit()
+
+
+def test_alargar_also_offers_all_that_is_free_and_any_time(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    eve = _make_user(test_client, "eve@us.es")
+    rid = _running(test_client, uid, left=timedelta(minutes=10))
+    _eve_after(test_client, eve, gb=101)
+    _eve_moves(test_client, hours=5)
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    menu = html.split(f'action="/bookings/{rid}/extend"', 1)[1].split("</ul>", 1)[0]
+    assert "Todo lo libre: hasta el" in menu
+    assert f'action="/bookings/{rid}/change"' in menu
+    limit = _field(test_client, timedelta(hours=5))
+    assert f'name="end" value="{limit}"' in menu
+    assert "Hasta la hora que quieras…" in menu
+    assert f'href="/bookings/{rid}/change?back=/my-bookings"' in menu
+
+
+def test_all_that_is_free_extends_it_up_to_the_next_booking(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    eve = _make_user(test_client, "eve@us.es")
+    rid = _running(test_client, uid, left=timedelta(minutes=10))
+    _eve_after(test_client, eve, gb=101)
+    _eve_moves(test_client, hours=5)
+    login(test_client, "ada@us.es", "test1234")
+    limit = _field(test_client, timedelta(hours=5))
+    response = _change(test_client, rid, end=limit, back="/my-bookings")
+    assert response.status_code == 302
+    assert _local(test_client, _times(test_client, rid)[1]) == limit
+
+
+def test_with_nothing_after_it_can_last_as_long_as_you_like(test_client, no_approval):
+    """No step and no ceiling (with no approval, as the portal runs): a
+    running booking with nothing booked after it can end days later."""
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _running(test_client, uid, left=timedelta(minutes=10))
+    login(test_client, "ada@us.es", "test1234")
+    much_later = _field(test_client, timedelta(days=6, hours=3))
+    assert _change(test_client, rid, end=much_later).status_code == 302
+    assert _local(test_client, _times(test_client, rid)[1]) == much_later
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    assert "Todo lo libre" not in html  # nothing after it: no limit to offer
+    assert "Hasta la hora que quieras…" in html
+
+
+def test_the_change_page_offers_as_far_as_it_is_free(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    eve = _make_user(test_client, "eve@us.es")
+    rid = _running(test_client, uid)
+    _eve_after(test_client, eve)
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get(f"/bookings/{rid}/change").get_data(as_text=True)
+    limit = _field(test_client, timedelta(minutes=10))
+    assert f'data-end="{limit}"' in html and "Hasta donde esté libre" in html
+    assert 'data-minutes="240"' in html and 'data-minutes="1440"' in html

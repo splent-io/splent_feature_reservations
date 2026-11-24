@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-24 21:05+0000\n"
+"POT-Creation-Date: 2026-11-24 21:17+0000\n"
 "PO-Revision-Date: 2026-11-13 14:08+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -177,55 +177,55 @@ msgstr ""
 "Un JupyterLab con terminal y la memoria que elijas: entrena o ejecuta tu "
 "propio código."
 
-#: src/splent_io/splent_feature_reservations/routes.py:120
+#: src/splent_io/splent_feature_reservations/routes.py:121
 #, python-format
 msgid "Booking on %(where)s awaiting approval."
 msgstr "Reserva en %(where)s pendiente de aprobación."
 
-#: src/splent_io/splent_feature_reservations/routes.py:125
+#: src/splent_io/splent_feature_reservations/routes.py:126
 #, python-format
 msgid "Booking changed: %(where)s, %(start)s → %(end)s."
 msgstr "Reserva cambiada: %(where)s, %(start)s → %(end)s."
 
-#: src/splent_io/splent_feature_reservations/routes.py:132
+#: src/splent_io/splent_feature_reservations/routes.py:133
 #, python-format
 msgid "Booking confirmed: %(where)s, %(start)s → %(end)s."
 msgstr "Reserva confirmada: %(where)s, %(start)s → %(end)s."
 
-#: src/splent_io/splent_feature_reservations/routes.py:170
+#: src/splent_io/splent_feature_reservations/routes.py:171
 msgid "The form has expired: reload the page."
 msgstr "El formulario ha caducado: recarga la página."
 
-#: src/splent_io/splent_feature_reservations/routes.py:193
+#: src/splent_io/splent_feature_reservations/routes.py:194
 msgid "Click it to change it."
 msgstr "Púlsala para cambiarla."
 
-#: src/splent_io/splent_feature_reservations/routes.py:198
+#: src/splent_io/splent_feature_reservations/routes.py:199
 msgid "Got the time wrong? «Change time» fixes it."
 msgstr "¿Te has equivocado de hora? «Cambiar» lo arregla."
 
-#: src/splent_io/splent_feature_reservations/routes.py:265
+#: src/splent_io/splent_feature_reservations/routes.py:266
 #, python-format
 msgid "Free %(when)s (%(where)s)."
 msgstr "Libre %(when)s (%(where)s)."
 
-#: src/splent_io/splent_feature_reservations/routes.py:320
+#: src/splent_io/splent_feature_reservations/routes.py:321
 msgid "That booking is not yours."
 msgstr "Esa reserva no es tuya."
 
-#: src/splent_io/splent_feature_reservations/routes.py:322
+#: src/splent_io/splent_feature_reservations/routes.py:323
 msgid "That booking does not exist."
 msgstr "Esa reserva no existe."
 
-#: src/splent_io/splent_feature_reservations/routes.py:345
-#: src/splent_io/splent_feature_reservations/routes.py:367
-#: src/splent_io/splent_feature_reservations/routes.py:510
-#: src/splent_io/splent_feature_reservations/routes.py:536
+#: src/splent_io/splent_feature_reservations/routes.py:346
+#: src/splent_io/splent_feature_reservations/routes.py:368
+#: src/splent_io/splent_feature_reservations/routes.py:514
+#: src/splent_io/splent_feature_reservations/routes.py:540
 #: src/splent_io/splent_feature_reservations/services.py:555
 msgid "That booking is no longer active."
 msgstr "Esa reserva ya no está activa."
 
-#: src/splent_io/splent_feature_reservations/routes.py:448
+#: src/splent_io/splent_feature_reservations/routes.py:452
 #, python-format
 msgid ""
 "You have %(left)s min left on %(where)s (until %(ends)s). The next slot "
@@ -234,7 +234,7 @@ msgstr ""
 "Te quedan %(left)s min en %(where)s (hasta las %(ends)s). Lo siguiente "
 "está libre: ¿quieres más tiempo?"
 
-#: src/splent_io/splent_feature_reservations/routes.py:456
+#: src/splent_io/splent_feature_reservations/routes.py:460
 #, python-format
 msgid ""
 "Your booking on %(where)s ends now (until %(ends)s). The next slot is "
@@ -243,39 +243,39 @@ msgstr ""
 "Se acaba ya tu reserva en %(where)s (hasta las %(ends)s). Lo siguiente "
 "está libre: ¿quieres más tiempo?"
 
-#: src/splent_io/splent_feature_reservations/routes.py:479
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:40
+#: src/splent_io/splent_feature_reservations/routes.py:483
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:44
 #, python-format
 msgid "+%(step)s · until %(time)s"
 msgstr "+%(step)s · hasta las %(time)s"
 
-#: src/splent_io/splent_feature_reservations/routes.py:513
+#: src/splent_io/splent_feature_reservations/routes.py:517
 msgid "It cannot be extended that much: someone has booked after it."
 msgstr "No se puede alargar tanto: alguien ha reservado después."
 
-#: src/splent_io/splent_feature_reservations/routes.py:518
+#: src/splent_io/splent_feature_reservations/routes.py:522
 #, python-format
 msgid "Extended until %(time)s."
 msgstr "Alargada hasta las %(time)s."
 
-#: src/splent_io/splent_feature_reservations/routes.py:538
+#: src/splent_io/splent_feature_reservations/routes.py:542
 msgid "Booking ended."
 msgstr "Reserva terminada."
 
-#: src/splent_io/splent_feature_reservations/routes.py:540
+#: src/splent_io/splent_feature_reservations/routes.py:544
 msgid "Booking cancelled."
 msgstr "Reserva cancelada."
 
-#: src/splent_io/splent_feature_reservations/routes.py:585
+#: src/splent_io/splent_feature_reservations/routes.py:589
 msgid "That booking is no longer pending."
 msgstr "Esa reserva ya no está pendiente."
 
-#: src/splent_io/splent_feature_reservations/routes.py:597
+#: src/splent_io/splent_feature_reservations/routes.py:601
 #, python-format
 msgid "Booking by %(email)s (%(model)s) approved."
 msgstr "Reserva de %(email)s (%(model)s) aprobada."
 
-#: src/splent_io/splent_feature_reservations/routes.py:608
+#: src/splent_io/splent_feature_reservations/routes.py:612
 #, python-format
 msgid "Booking by %(email)s (%(model)s) rejected."
 msgstr "Reserva de %(email)s (%(model)s) rechazada."
@@ -629,8 +629,9 @@ msgid "Your booking is ending"
 msgstr "Se acaba tu reserva"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_extend_prompt.html:18
-msgid "Another time…"
-msgstr "Otra hora…"
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:57
+msgid "Until whatever time you want…"
+msgstr "Hasta la hora que quieras…"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_extend_prompt.html:19
 msgid "No, thanks"
@@ -754,47 +755,52 @@ msgstr "En curso"
 msgid "Change time"
 msgstr "Cambiar"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:36
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:38
 msgid "Extend"
 msgstr "Alargar"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:48
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:49
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:53
+#, python-format
+msgid "All that is free: until %(when)s"
+msgstr "Todo lo libre: hasta el %(when)s"
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:65
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:66
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:147
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:167
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:61
 #: src/splent_io/splent_feature_reservations/templates/reservations/change.html:62
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:66
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:63
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:67
 msgid "Cancel booking"
 msgstr "Cancelar reserva"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:49
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:53
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:66
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:70
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:168
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:62
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:66
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:63
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:67
 msgid "End now"
 msgstr "Terminar ya"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:50
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:63
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:67
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:64
 #, python-format
 msgid "The booking on %(where)s ends now."
 msgstr "La reserva en %(where)s termina ahora."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:50
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:67
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:169
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:63
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:64
 #, python-format
 msgid "The booking on %(where)s (%(when)s) will be cancelled."
 msgstr "Se cancelará la reserva en %(where)s (%(when)s)."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:53
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:70
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:114
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:66
+#: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:83
 msgid "Book again"
 msgstr "Volver a reservar"
 
@@ -897,12 +903,12 @@ msgid "Where"
 msgstr "Dónde"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:141
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:46
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:47
 msgid "It has started: only its end can change."
 msgstr "Ya ha empezado: solo puede cambiar su final."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:145
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:54
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:55
 msgid "Save"
 msgstr "Guardar"
 
@@ -947,7 +953,11 @@ msgstr "Ahora: %(when)s (%(hours)s h)."
 msgid "Ends:"
 msgstr "Acaba:"
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:47
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:44
+msgid "As far as it is free"
+msgstr "Hasta donde esté libre"
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:48
 msgid ""
 "It can move to another day or time; if its machine is full then, it goes "
 "to another one."
@@ -955,30 +965,30 @@ msgstr ""
 "Puede pasar a otro día u otra hora; si su máquina está llena entonces, va"
 " a otra."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:48
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:49
 #, python-format
 msgid "Where it is, it can last until %(when)s: someone has booked after that."
 msgstr ""
 "Donde está, puede durar hasta el %(when)s: después ha reservado otra "
 "persona."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:49
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:50
 #, python-format
 msgid "Nothing is booked after it on %(where)s: it can last longer."
 msgstr "Después no hay nada reservado en %(where)s: puede durar más."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:50
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:51
 msgid "To end sooner, bring «Until» forward."
 msgstr "Para que acabe antes, adelanta «Hasta»."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:51
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:52
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:11
 #: src/splent_io/splent_feature_reservations/templates/reservations/new.html:9
 #, python-format
 msgid "Over %(hours)s h or every machine: an administrator approves them."
 msgstr "Más de %(hours)s h o todos los equipos: las aprueba un administrador."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:55
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:56
 msgid "Back"
 msgstr "Volver"
 
@@ -1192,4 +1202,7 @@ msgstr "Anteriores"
 #~ "necesitas más o menos tiempo? «Cambiar»"
 #~ " la mueve, la alarga (si la "
 #~ "memoria está libre) o la acorta."
+
+#~ msgid "Another time…"
+#~ msgstr "Otra hora…"
 

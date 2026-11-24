@@ -29,16 +29,33 @@
                 <a class="btn btn-outline-primary btn-sm" href="{{ url_for('reservations.change', reservation_id=r.id, back=request.path) }}">{{ _('Change time') }}</a>
                 {% endif %}
                 {% set steps = extend_options.get(r.id, []) if extend_options is defined else [] %}
-                {% if steps %}
+                {# free_until: how late it can end where it is; none, nothing in the way. #}
+                {% set limit = free_until.get(r.id) if free_until is defined else none %}
+                {% if steps or (limit and limit > r.end) %}
                 <div class="dropdown">
                     {# Fixed, so that the menu floats over the page instead of making the
                        table's own scroll box grow. #}
                     <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{ _('Extend') }}</button>
-                    <form method="POST" action="{{ url_for('reservations.extend', reservation_id=r.id) }}" class="dropdown-menu dropdown-menu-end">
-                        {{ action_form.csrf_token }}
-                        <input type="hidden" name="back" value="{{ request.path }}">
-                        {% for m in steps %}<button class="dropdown-item" type="submit" name="minutes" value="{{ m }}">{{ _('+%(step)s · until %(time)s', step=reservations_step_label(m), time=pretty(r.end + reservations_minutes(m), false)) }}</button>{% endfor %}
-                    </form>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        {% if steps %}
+                        <form method="POST" action="{{ url_for('reservations.extend', reservation_id=r.id) }}" class="m-0">
+                            {{ action_form.csrf_token }}
+                            <input type="hidden" name="back" value="{{ request.path }}">
+                            {% for m in steps %}<button class="dropdown-item" type="submit" name="minutes" value="{{ m }}">{{ _('+%(step)s · until %(time)s', step=reservations_step_label(m), time=pretty(r.end + reservations_minutes(m), false)) }}</button>{% endfor %}
+                        </form>
+                        {% endif %}
+                        {% if limit and limit > r.end %}
+                        <form method="POST" action="{{ url_for('reservations.change', reservation_id=r.id) }}" class="m-0">
+                            {{ action_form.csrf_token }}
+                            <input type="hidden" name="back" value="{{ request.path }}">
+                            <input type="hidden" name="start" value="{{ field_value(r.start) }}">
+                            <input type="hidden" name="end" value="{{ field_value(limit) }}">
+                            <button class="dropdown-item" type="submit">{{ _('All that is free: until %(when)s', when=pretty(limit)) }}</button>
+                        </form>
+                        {% endif %}
+                        <hr class="dropdown-divider">
+                        <a class="dropdown-item" href="{{ url_for('reservations.change', reservation_id=r.id, back=request.path) }}">{{ _('Until whatever time you want…') }}</a>
+                    </div>
                 </div>
                 {% endif %}
                 {% if r.is_live and (now is not defined or r.end > now) %}

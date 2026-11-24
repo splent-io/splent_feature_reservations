@@ -38,9 +38,10 @@
     </div>
     <div class="change-steps" id="change-steps" hidden>
         <span>{{ _('Ends:') }}</span>
-        {% for m in (-30, 30, 60, 120) %}
+        {% for m in (-30, 30, 60, 120, 240, 1440) %}
         <button type="button" class="btn btn-outline-secondary btn-sm" data-minutes="{{ m }}">{{ ('−' if m < 0 else '+') ~ reservations_step_label(m|abs) }}</button>
         {% endfor %}
+        {% if free_until %}<button type="button" class="btn btn-outline-primary btn-sm" data-end="{{ field_value(free_until) }}">{{ _('As far as it is free') }}</button>{% endif %}
     </div>
     <ul class="form-text ps-3 mt-3">
         {% if started %}<li>{{ _('It has started: only its end can change.') }}</li>
@@ -69,13 +70,16 @@
 
 <script nonce="{{ csp_nonce() }}">
 (function () {
-  // The step buttons move «Until» by their minutes, from what it says now.
+  // The step buttons move «Until» by their minutes, from what it says now;
+  // «as far as it is free» puts the end where the next booking begins.
   var end = document.getElementById('change-end');
   var steps = document.getElementById('change-steps');
   if (!end || !steps) return;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   steps.hidden = false;
   steps.addEventListener('click', function (ev) {
+    var to = ev.target.closest('button[data-end]');
+    if (to) { end.value = to.dataset.end; end.focus(); return; }
     var b = ev.target.closest('button[data-minutes]');
     var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(end.value);
     if (!b || !m) return;
