@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_reservations"
-version = "0.2.21"
+version = "0.2.22"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
@@ -43,7 +43,7 @@ description = "Book the lab's machines by the hour: a week calendar, bookings co
 archetype = "full"
 
 [tool.splent.contract.provides]
-routes     = ["/admin/bookings", "/admin/bookings/<int:reservation_id>/approve", "/admin/bookings/<int:reservation_id>/reject", "/book", "/book/next-free", "/book/room", "/bookings", "/bookings/<int:reservation_id>/cancel", "/bookings/<int:reservation_id>/extend", "/bookings/<int:reservation_id>/reschedule", "/bookings/ending-soon", "/calendar", "/my-bookings", "/rules"]
+routes     = ["/admin/bookings", "/admin/bookings/<int:reservation_id>/approve", "/admin/bookings/<int:reservation_id>/reject", "/book", "/book/next-free", "/book/room", "/bookings", "/bookings/<int:reservation_id>/cancel", "/bookings/<int:reservation_id>/change", "/bookings/<int:reservation_id>/extend", "/bookings/<int:reservation_id>/reschedule", "/bookings/ending-soon", "/calendar", "/my-bookings", "/rules"]
 blueprints = ["reservations_bp"]
 models     = ["Reservation"]
 commands   = ["upcoming"]
@@ -64,7 +64,7 @@ signals  = ["user-deleting"]
 
 [tool.splent.contract.extensible]
 services  = ["ReservationService"]
-templates = ["reservations/admin_pending.html", "reservations/calendar.html", "reservations/everyone.html", "reservations/help.html", "reservations/mine.html", "reservations/new.html"]
+templates = ["reservations/admin_pending.html", "reservations/calendar.html", "reservations/change.html", "reservations/everyone.html", "reservations/help.html", "reservations/mine.html", "reservations/new.html"]
 models    = ["Reservation"]
 hooks     = ["reservations.form.model"]
 routes    = true
