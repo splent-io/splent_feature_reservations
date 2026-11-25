@@ -56,6 +56,18 @@ class ReservationForm(FlaskForm):
         return _gb(self.code_gb.data)
 
 
+def posted_code_gb(data):
+    """The GB a notebook's size chooser sent (``code_gb`` and, for
+    «Other», ``code_gb_other``), 0 when it is not a number, or None when it
+    was not sent."""
+    picked = data.get("code_gb")
+    if picked is None:
+        return None
+    if picked == CODE_OTHER:
+        return _gb(data.get("code_gb_other"))
+    return _gb(picked)
+
+
 def _gb(value) -> int:
     try:
         return int(str(value or "").strip())

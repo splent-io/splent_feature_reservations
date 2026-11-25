@@ -20,6 +20,7 @@ from splent_framework.services.service_locator import service_proxy
 
 from splent_io.splent_feature_reservations import (
     cached_models,
+    memory_floor,
     model_suggestions,
     reservations_bp,
     resolves_models,
@@ -31,6 +32,7 @@ from splent_io.splent_feature_reservations.forms import (
     OTHER,
     ActionForm,
     ReservationForm,
+    posted_code_gb,
 )
 from splent_io.splent_feature_reservations.models import (
     CODE_LABEL,
@@ -113,15 +115,24 @@ def _booking_json(r) -> dict:
     }
 
 
-def _confirmation(r, moved=False, hint="") -> tuple[str, str]:
+def _confirmation(r, moved=False, hint="", memory=False) -> tuple[str, str]:
     """What to tell someone whose booking was made or moved, and its tone;
-    ``hint`` says, after it, how to change it."""
+    ``hint`` says, after it, how to change it; ``memory``, that its memory
+    changed too."""
     where = nodes_label(r.node_list)
     if r.status == PENDING:
         text = _("Booking on %(where)s awaiting approval.", where=where)
         return f"{text} {hint}".strip(), "warning"
     start, end = timeutil.pretty(r.start), timeutil.pretty(r.end)
-    if moved:
+    if memory:
+        text = _(
+            "Booking changed to %(gb)s GB on %(where)s, %(start)s → %(end)s.",
+            gb=r.memory_gb,
+            where=where,
+            start=start,
+            end=end,
+        )
+    elif moved:
         text = _(
             "Booking changed: %(where)s, %(start)s → %(end)s.",
             where=where,
@@ -308,14 +319,17 @@ def _form_page(form):
 @login_required
 def reschedule(reservation_id):
     """Move a booking or change its length, from the calendar. JSON in
-    ({"start", "end"} as the form's fields) and out."""
+    ({"start", "end"} as the form's fields, and "memory_gb" to change a
+    notebook's memory) and out."""
     body = request.get_json(silent=True) or {}
+    gb = body.get("memory_gb")
     try:
         outcome, r, errors = reservations.reschedule(
             reservation_id,
             current_user,
             timeutil.parse_field(str(body.get("start") or "")),
             timeutil.parse_field(str(body.get("end") or "")),
+            memory_gb=None if gb is None else posted_code_gb({"code_gb": str(gb)}),
         )
     except PermissionError:
         return jsonify(ok=False, errors=[_("That booking is not yours.")]), 403
@@ -332,7 +346,8 @@ def reschedule(reservation_id):
 def change(reservation_id):
     """Change when a booking starts or ends on a page of its own: what the
     calendar does by dragging, for a phone or for whoever comes from My
-    bookings, a session or the pop-up."""
+    bookings, a session or the pop-up. A notebook's memory changes here
+    too, even while it runs."""
     r = reservations.get(reservation_id)
     if r is None:
         abort(404)
@@ -346,8 +361,10 @@ def change(reservation_id):
         flash(_("That booking is no longer active."), "warning")
         return redirect(back)
     started = r.start <= timeutil.now()
+    code = r.mode == MODE_CODE
     start_value = timeutil.field_value(r.start)
     end_value = timeutil.field_value(r.end)
+    gb_value = r.memory_gb
     errors = []
     if request.method == "POST":
         if not ActionForm().validate_on_submit():
@@ -355,12 +372,16 @@ def change(reservation_id):
         if not started:
             start_value = str(request.form.get("start", ""))[:20]
         end_value = str(request.form.get("end", ""))[:20]
-        before = (r.start, r.end)
+        asked_gb = posted_code_gb(request.form) if code else None
+        if asked_gb is not None:
+            gb_value = asked_gb
+        before = (r.start, r.end, r.memory_gb)
         outcome, r, errors = reservations.reschedule(
             reservation_id,
             current_user,
             r.start if started else timeutil.parse_field(start_value),
             timeutil.parse_field(end_value),
+            memory_gb=asked_gb,
         )
         if outcome == "missing":
             abort(404)
@@ -368,8 +389,10 @@ def change(reservation_id):
             flash(_("That booking is no longer active."), "warning")
             return redirect(back)
         if not errors:
-            if (r.start, r.end) != before:
-                message, tone = _confirmation(r, moved=True)
+            if (r.start, r.end, r.memory_gb) != before:
+                message, tone = _confirmation(
+                    r, moved=True, memory=r.memory_gb != before[2]
+                )
                 flash(message, tone)
             return redirect(back)
     free_until = reservations.free_until(r)
@@ -382,6 +405,14 @@ def change(reservation_id):
         end_value=end_value,
         errors=errors,
         free_until=free_until,
+        code=code,
+        gb_value=gb_value,
+        code_sizes=code_sizes(),
+        code_other=CODE_OTHER,
+        code_min=code_min_gb(),
+        code_max=node_memory_gb(),
+        room_gb=reservations.room_for(r) if code else None,
+        floor_gb=memory_floor(r)[0] if code and started else None,
         **_common(),
     ), (409 if errors else 200)
 

@@ -7,6 +7,7 @@
 .change-steps { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; }
 #change-start:disabled { background: var(--s-surface-hover, #f4f6fa); color: var(--s-text-secondary, #5b6678); }
 .change-steps span { font-size: .85rem; color: var(--s-text-secondary, #5b6678); margin-right: .2rem; }
+.change-memory .code-other { width: 9rem; }
 </style>
 {% set where = nodes_label(r.node_list) %}
 <div class="col-lg-7">
@@ -43,12 +44,39 @@
         {% endfor %}
         {% if free_until %}<button type="button" class="btn btn-outline-primary btn-sm" data-end="{{ field_value(free_until) }}">{{ _('As far as it is free') }}</button>{% endif %}
     </div>
+    {% if code %}
+    {% set picked = gb_value|string if gb_value in code_sizes else code_other %}
+    <fieldset class="change-memory mt-4">
+        <legend class="form-label fw-semibold fs-6" id="change-gb-label">{{ _('Memory for your notebook') }}</legend>
+        <div class="d-flex flex-wrap gap-2" role="radiogroup" aria-labelledby="change-gb-label">
+        {% for gb in code_sizes %}
+            <input class="btn-check" type="radio" name="code_gb" id="change-gb-{{ gb }}" value="{{ gb }}"{% if picked == gb|string %} checked{% endif %}>
+            <label class="btn btn-outline-primary" for="change-gb-{{ gb }}">{% if loop.last %}{{ _('Whole machine (%(gb)s GB)', gb=gb) }}{% else %}{{ gb }} GB{% endif %}</label>
+        {% endfor %}
+            <input class="btn-check" type="radio" name="code_gb" id="change-gb-other" value="{{ code_other }}"{% if picked == code_other %} checked{% endif %}>
+            <label class="btn btn-outline-primary" for="change-gb-other">{{ _('Other') }}</label>
+            <div class="input-group code-other" id="change-gb-custom"{% if picked != code_other %} hidden{% endif %}>
+                <input class="form-control" type="number" name="code_gb_other" min="{{ code_min }}" max="{{ code_max }}" step="1" inputmode="numeric" value="{{ gb_value if picked == code_other else '' }}" placeholder="{{ code_min }}–{{ code_max }}" aria-label="GB">
+                <span class="input-group-text">GB</span>
+            </div>
+        </div>
+    </fieldset>
+    {% endif %}
     <ul class="form-text ps-3 mt-3">
         {% if started %}<li>{{ _('It has started: only its end can change.') }}</li>
         {% else %}<li>{{ _('It can move to another day or time; if its machine is full then, it goes to another one.') }}</li>{% endif %}
         {% if free_until %}<li>{{ _('Where it is, it can last until %(when)s: someone has booked after that.', when=pretty(free_until)) }}</li>
         {% else %}<li>{{ _('Nothing is booked after it on %(where)s: it can last longer.', where=where) }}</li>{% endif %}
         <li>{{ _('To end sooner, bring «Until» forward.') }}</li>
+        {% if code %}
+        {% if room_gb is not none %}<li>{{ _('On %(where)s it can have up to %(gb)s GB until it ends.', where=where, gb=room_gb) }}</li>{% endif %}
+        {% if started %}
+        <li>{{ _('It is running, so the new memory applies within a minute.') }}
+        {%- if floor_gb is none %} {{ _('It can have less once we see what it is using.') }}
+        {%- elif floor_gb >= r.memory_gb %} {{ _('It is using all it has, so it cannot have less now.') }}
+        {%- elif floor_gb %} {{ _('It can go down to %(gb)s GB, for what it is using now.', gb=floor_gb) }}{% endif %}</li>
+        {% endif %}
+        {% endif %}
         {% if approval == 'long' %}<li>{{ _('Over %(hours)s h or every machine: an administrator approves them.', hours=max_auto) }}</li>{% endif %}
     </ul>
     <div class="mt-4 d-flex flex-wrap align-items-center gap-2">
@@ -69,6 +97,19 @@
 </div>
 
 <script nonce="{{ csp_nonce() }}">
+{% if code %}
+(function () {
+  // «Other» shows the box for the GB typed by hand.
+  var custom = document.getElementById('change-gb-custom');
+  if (!custom) return;
+  document.querySelectorAll('.change-memory input[type="radio"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      custom.hidden = radio.value !== '{{ code_other }}';
+      if (!custom.hidden) custom.querySelector('input').focus();
+    });
+  });
+})();
+{% endif %}
 (function () {
   // The step buttons move «Until» by their minutes, from what it says now;
   // «as far as it is free» puts the end where the next booking begins.

@@ -20,6 +20,10 @@
 - ``register_node_preference(func)``: ``func(user)`` returns the machines
   (numbers) where that person's bookings had better go (where their group's
   data is): a booking goes there when it fits, and elsewhere when it does not.
+- ``register_memory_floor(func)``: ``func(reservation)`` returns ``(gb,
+  None)``, the least memory a running booking can be given now without
+  breaking what it runs, or ``(None, why not)`` when that cannot be known
+  now. Without one, a running booking can be given any size.
 """
 
 _suggestions = []
@@ -29,6 +33,7 @@ _normalizers = []
 _start_times = []
 _estimators = []
 _preferences = []
+_floors = []
 
 
 def _add(registry, func):
@@ -62,6 +67,30 @@ def register_start_estimator(func):
 
 def register_node_preference(func):
     _add(_preferences, func)
+
+
+def register_memory_floor(func):
+    _add(_floors, func)
+
+
+def memory_floor(reservation):
+    """The least memory ``reservation`` can be given now: ``(gb, None)``,
+    the highest the floors ask for (0 without any), or ``(None, why not)``
+    when one cannot tell. One that fails cannot tell either: shrinking
+    blind could kill what runs."""
+    least = 0
+    for func in _floors:
+        try:
+            gb, why_not = func(reservation)
+        except Exception:
+            from flask import current_app
+
+            current_app.logger.exception("a memory floor failed")
+            return None, None
+        if gb is None:
+            return None, why_not
+        least = max(least, int(gb))
+    return least, None
 
 
 def preferred_nodes(user) -> set:

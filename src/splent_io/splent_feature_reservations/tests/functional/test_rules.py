@@ -1015,6 +1015,145 @@ def test_missing_over_and_cancelled_bookings_do_not_move(app):
     assert outcome == "gone" and "ya no está activa" in errors[0]
 
 
+# -- a notebook's memory, changed as it runs --------------------------------
+
+
+@pytest.fixture
+def floor(monkeypatch):
+    """What the memory floor answers: set ``floor.value`` to (gb, why) or to
+    an exception to raise."""
+    from splent_io.splent_feature_reservations import registry
+
+    class Floor:
+        value = (0, None)
+
+        def __call__(self, r):
+            if isinstance(self.value, Exception):
+                raise self.value
+            return self.value
+
+    f = Floor()
+    monkeypatch.setattr(registry, "_floors", [f])
+    return f
+
+
+def resize(r, who, gb, end=None):
+    return ReservationService().reschedule(
+        r.id, who, r.start, end or r.end, memory_gb=gb
+    )
+
+
+def test_a_running_notebook_gets_less_memory_down_to_what_it_uses(app, floor):
+    ada = user()
+    r = ok(book(ada, at(16, 9), at(16, 11), gb=64, mode="code"))
+    floor.value = (20, None)
+    assert resize(r, ada, 24) == ("moved", r, [])
+    assert (r.memory_gb, r.start, r.end, r.nodes) == (24, at(16, 9), at(16, 11), "1")
+    outcome, _r, errors = resize(r, ada, 16)
+    assert outcome == "refused" and "al menos 20 GB" in errors[0], errors
+    assert db.session.get(Reservation, r.id).memory_gb == 24
+
+
+def test_a_running_notebook_does_not_shrink_blind(app, floor):
+    ada = user()
+    r = ok(book(ada, at(16, 9), at(16, 11), gb=64, mode="code"))
+    floor.value = (None, None)
+    outcome, _r, errors = resize(r, ada, 32)
+    assert outcome == "refused" and "No vemos" in errors[0], errors
+    floor.value = (None, "The machine has not reported.")
+    assert resize(r, ada, 32)[2] == ["The machine has not reported."]
+    floor.value = RuntimeError("boom")
+    assert resize(r, ada, 32)[0] == "refused"
+    assert r.memory_gb == 64
+
+
+def test_a_notebook_that_has_not_started_shrinks_without_asking(app, floor):
+    ada = user()
+    r = ok(book(ada, at(17, 10), at(17, 12), gb=64, mode="code"))
+    floor.value = (None, None)
+    assert resize(r, ada, 16)[0] == "moved" and r.memory_gb == 16
+
+
+def test_a_running_notebook_grows_only_into_what_its_machine_has_free(app, floor):
+    ada = user()
+    r = put(ada, at(16, 9), at(16, 11), gb=40)
+    r.mode = "code"
+    put(user("bea@us.es"), at(16, 9, 30), at(16, 12), gb=60)  # also Spark 1
+    outcome, _r, errors = resize(r, ada, 64)
+    assert outcome == "refused" and "solo tiene 50 GB" in errors[0], errors
+    assert r.memory_gb == 40
+    assert resize(r, ada, 48)[0] == "moved" and (r.memory_gb, r.nodes) == (48, "1")
+
+
+def test_what_has_passed_does_not_stop_a_running_notebook_growing(app, floor):
+    ada = user()
+    r = put(ada, at(16, 8), at(16, 11), gb=40)
+    r.mode = "code"
+    put(user("bea@us.es"), at(16, 8), at(16, 9), gb=70)  # over already
+    assert resize(r, ada, 100)[0] == "moved" and r.memory_gb == 100
+
+
+def test_a_notebook_that_has_not_started_grows_where_it_fits(app, floor):
+    ada = user()
+    r = put(ada, at(17, 10), at(17, 12), gb=40)
+    r.mode = "code"
+    put(user("bea@us.es"), at(17, 10), at(17, 12), gb=60)  # Spark 1
+    assert resize(r, ada, 64)[0] == "moved" and r.nodes == "2"
+
+
+def test_memory_and_time_change_together(app, floor):
+    ada = user()
+    r = ok(book(ada, at(16, 9), at(16, 11), gb=64, mode="code"))
+    floor.value = (10, None)
+    assert resize(r, ada, 32, end=at(16, 13))[0] == "moved"
+    assert (r.memory_gb, r.end) == (32, at(16, 13))
+
+
+def test_the_same_memory_and_times_change_nothing(app, floor):
+    ada = user()
+    r = ok(book(ada, at(17, 10), at(17, 12), gb=32, mode="code"))
+    assert resize(r, ada, 32) == ("moved", r, [])
+
+
+@pytest.mark.parametrize(
+    "gb, text",
+    [(4, "al menos 8 GB"), (0, "al menos 8 GB"), (200, "110 GB como máximo")],
+)
+def test_a_notebook_keeps_its_bounds(app, floor, gb, text):
+    ada = user()
+    r = ok(book(ada, at(17, 10), at(17, 12), gb=32, mode="code"))
+    outcome, _r, errors = resize(r, ada, gb)
+    assert outcome == "refused" and text in errors[0], errors
+
+
+def test_a_model_keeps_the_memory_of_the_model(app, floor):
+    ada = user()
+    r = ok(book(ada, at(17, 10), at(17, 12), gb=40))
+    outcome, _r, errors = resize(r, ada, 20)
+    assert outcome == "refused" and "depende del modelo" in errors[0], errors
+    assert r.memory_gb == 40
+
+
+def test_room_for_says_how_much_a_booking_can_hold(app):
+    ada = user()
+    r = put(ada, at(16, 8), at(16, 11), gb=40)
+    put(user("bea@us.es"), at(16, 8), at(16, 9), gb=70)  # over already
+    put(user("cris@us.es"), at(16, 10), at(16, 12), gb=30)
+    assert ReservationService().room_for(r) == 80
+
+
+def test_the_floor_takes_the_highest_and_none_without_any(app, floor, monkeypatch):
+    from splent_io.splent_feature_reservations import registry
+
+    r = ok(book(user(), at(16, 9), at(16, 11), gb=64, mode="code"))
+    monkeypatch.setattr(registry, "_floors", [])
+    assert registry.memory_floor(r) == (0, None)
+    monkeypatch.setattr(
+        registry, "_floors", [lambda r: (12, None), lambda r: (20, None)]
+    )
+    assert registry.memory_floor(r) == (20, None)
+
+
 # -- what the form shows while the times are chosen -------------------------
 
 

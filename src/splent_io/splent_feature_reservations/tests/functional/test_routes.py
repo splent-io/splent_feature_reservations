@@ -1838,3 +1838,70 @@ def test_a_preference_that_fails_never_refuses_a_booking(test_client, monkeypatc
     _make_user(test_client, "ada@us.es")
     login(test_client, "ada@us.es", "test1234")
     assert "Reserva confirmada" in _book(test_client).get_data(as_text=True)
+
+
+# -- a notebook's memory, from «Cambiar» -----------------------------------------
+
+
+def _memory_of(client, rid):
+    with client.application.app_context():
+        return db.session.get(Reservation, rid).memory_gb
+
+
+def test_the_change_page_offers_a_notebook_its_memory(test_client, monkeypatch):
+    from splent_io.splent_feature_reservations import registry
+
+    monkeypatch.setattr(registry, "_floors", [lambda r: (9, None)])
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _running(test_client, uid, left=timedelta(hours=2))
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get(f"/bookings/{rid}/change").get_data(as_text=True)
+    assert 'name="code_gb"' in html
+    assert re.search(r'id="change-gb-other"[^>]*checked', html)
+    assert 'name="code_gb_other" min="8" max="110"' in html and 'value="10"' in html
+    assert "puede tener hasta 110 GB" in html
+    assert "Puede bajar hasta 9 GB" in html
+
+
+def test_a_running_notebook_changes_its_memory_from_the_page(test_client, monkeypatch):
+    from splent_io.splent_feature_reservations import registry
+
+    monkeypatch.setattr(registry, "_floors", [lambda r: (20, None)])
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _running(test_client, uid, left=timedelta(hours=2))
+    login(test_client, "ada@us.es", "test1234")
+    end = _local(test_client, _times(test_client, rid)[1])
+    response = _change(test_client, rid, end=end, code_gb="32", back="/my-bookings")
+    assert response.status_code == 302 and _memory_of(test_client, rid) == 32
+    html = test_client.get("/my-bookings").get_data(as_text=True)
+    assert "Reserva cambiada a 32 GB en Spark 1" in html
+    response = _change(test_client, rid, end=end, code_gb="other", code_gb_other="12")
+    assert response.status_code == 409
+    html = response.get_data(as_text=True)
+    assert "al menos 20 GB" in html and 'value="12"' in html
+    assert _memory_of(test_client, rid) == 32
+
+
+def test_a_model_has_no_memory_to_change(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _future(test_client, uid)
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get(f"/bookings/{rid}/change").get_data(as_text=True)
+    assert 'name="code_gb"' not in html
+    start, end = (_local(test_client, t) for t in _times(test_client, rid)[:2])
+    assert (
+        _change(test_client, rid, start=start, end=end, code_gb="64").status_code == 302
+    )
+    assert _memory_of(test_client, rid) == 10
+
+
+def test_dragging_can_change_a_notebooks_memory(test_client):
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _running(test_client, uid, left=timedelta(hours=2))
+    login(test_client, "ada@us.es", "test1234")
+    start, end = (_local(test_client, t) for t in _times(test_client, rid)[:2])
+    response = test_client.post(
+        f"/bookings/{rid}/reschedule",
+        json={"start": start, "end": end, "memory_gb": 24},
+    )
+    assert response.get_json()["ok"] and _memory_of(test_client, rid) == 24

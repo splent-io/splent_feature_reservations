@@ -23,6 +23,7 @@ from splent_io.splent_feature_reservations.models import (
     Reservation,
 )
 from splent_io.splent_feature_reservations.registry import (
+    memory_floor,
     normalize_model,
     resolve_model,
     resolves_models,
@@ -198,6 +199,36 @@ def _time_errors(start, end, admin, t) -> list[str]:
             )
         )
     return errors
+
+
+def _memory_errors(r, gb, started) -> list[str]:
+    """What is wrong with giving booking ``r`` ``gb`` of memory."""
+    if r.mode != MODE_CODE:
+        return [_("A model's memory comes from the model, so it cannot change.")]
+    if not gb or gb < code_min_gb():
+        return [_("A notebook needs at least %(gb)s GB.", gb=code_min_gb())]
+    if gb > node_memory_gb():
+        return [
+            _("A notebook runs on one machine: %(gb)s GB at most.", gb=node_memory_gb())
+        ]
+    if started and gb < r.memory_gb:
+        least, why_not = memory_floor(r)
+        if least is None:
+            return [
+                why_not
+                or _(
+                    "We cannot see what it is using right now, so it cannot have "
+                    "less memory yet. Try again in a minute."
+                )
+            ]
+        if gb < least:
+            return [
+                _(
+                    "Right now it needs at least %(gb)s GB for what it is using.",
+                    gb=least,
+                )
+            ]
+    return []
 
 
 def _fit(share, needed, free, prefer=()) -> tuple[list[int], list[str]]:
@@ -544,13 +575,16 @@ class ReservationService(BaseService):
 
     # -- moving ----------------------------------------------------------
 
-    def reschedule(self, reservation_id, user, start, end):
+    def reschedule(self, reservation_id, user, start, end, memory_gb=None):
         """Move a booking or change how long it is, as the calendar does by
-        dragging it. One that has started keeps its start and can only end
-        sooner or later. It stays on its machines while they have room; one
-        that has not started goes where it fits when they do not. Returns
-        ("moved" | "missing" | "gone" | "refused", reservation, [reasons])
-        or raises PermissionError for someone else's booking."""
+        dragging it, and, for a notebook, how much memory it holds. One that
+        has started keeps its start and can only end sooner or later; it
+        gets more memory only if its machine has it free until it ends, and
+        less only down to what it is using (``memory_floor``). It stays on
+        its machines while they have room; one that has not started goes
+        where it fits when they do not. Returns ("moved" | "missing" |
+        "gone" | "refused", reservation, [reasons]) or raises
+        PermissionError for someone else's booking."""
         r = db.session.get(Reservation, reservation_id)
         if r is None:
             return "missing", None, []
@@ -572,27 +606,36 @@ class ReservationService(BaseService):
                 )
         else:
             errors = _time_errors(start, end, admin, t)
+        gb = r.memory_gb if memory_gb is None else memory_gb
+        if gb != r.memory_gb:
+            errors += _memory_errors(r, gb, started)
         if errors:
             return "refused", r, errors
-        if start == r.start and end == r.end:
+        if start == r.start and end == r.end and gb == r.memory_gb:
             return "moved", r, []
 
         names = node_names()
-        share = r.gb_per_node
-        free = self.free_gb(start, end, exclude_id=r.id)
+        share = math.ceil(gb / len(r.node_list))
+        # What has passed is done: a running booking only needs room from
+        # now on, with the memory it will have.
+        free = self.free_gb(t if started else start, end, exclude_id=r.id)
         nodes = r.node_list
         if any(free.get(n, 0) < share for n in nodes):
             if started:
-                return (
-                    "refused",
-                    r,
-                    [
-                        _(
-                            "Someone has booked that memory after it: it cannot "
-                            "last that long."
-                        )
-                    ],
-                )
+                if gb > r.memory_gb:
+                    why = _(
+                        "%(where)s has only %(free)s GB free for it until then, "
+                        "not %(gb)s.",
+                        where=nodes_label(nodes),
+                        free=max(min(free.get(n, 0) for n in nodes), 0),
+                        gb=share,
+                    )
+                else:
+                    why = _(
+                        "Someone has booked that memory after it: it cannot "
+                        "last that long."
+                    )
+                return "refused", r, [why]
             nodes, errors = _fit(share, len(r.node_list), free, preferred_nodes(r.user))
             if errors:
                 return "refused", r, errors
@@ -600,7 +643,7 @@ class ReservationService(BaseService):
         if not admin:
             shape = Reservation(
                 nodes=",".join(str(n) for n in nodes),
-                memory_gb=r.memory_gb,
+                memory_gb=gb,
                 start=start,
                 end=end,
                 # An approved booking keeps its approval for its mode; one
@@ -616,6 +659,7 @@ class ReservationService(BaseService):
                 )
             status = PENDING if waits else CONFIRMED
         r.start, r.end = start, end
+        r.memory_gb = gb
         r.nodes = ",".join(str(n) for n in nodes)
         waiting = status == PENDING and r.status != PENDING
         if status != r.status:
@@ -629,6 +673,15 @@ class ReservationService(BaseService):
 
     def get(self, reservation_id):
         return db.session.get(Reservation, reservation_id)
+
+    def room_for(self, r) -> int:
+        """The most memory ``r`` can hold on each of its machines until it
+        ends, from now if it has started: what they leave free besides it."""
+        start = max(r.start, timeutil.now())
+        if r.end <= start:
+            return r.gb_per_node
+        free = self.free_gb(start, r.end, exclude_id=r.id)
+        return max(min(free.get(n, 0) for n in r.node_list), 0)
 
     def free_until(self, r):
         """How late ``r`` can end where it is: the start of the first
