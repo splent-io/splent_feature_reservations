@@ -1863,6 +1863,31 @@ def test_the_change_page_offers_a_notebook_its_memory(test_client, monkeypatch):
     assert "Puede bajar hasta 9 GB" in html
 
 
+@pytest.mark.parametrize(
+    "floor, gb, says, not_says",
+    [
+        (3, 10, "Puede bajar hasta 8 GB, lo mínimo para un cuaderno", "por lo que"),
+        (0, 10, "Puede bajar hasta 8 GB, lo mínimo", "por lo que"),
+        (3, 8, "en menos de un minuto.</li>", "Puede bajar"),
+        (None, 8, "en menos de un minuto.</li>", "cuando veamos"),
+    ],
+)
+def test_the_page_never_offers_less_than_a_notebook_has(
+    test_client, monkeypatch, floor, gb, says, not_says
+):
+    from splent_io.splent_feature_reservations import registry
+
+    monkeypatch.setattr(registry, "_floors", [lambda r: (floor, None)])
+    uid = _make_user(test_client, "ada@us.es")
+    rid = _running(test_client, uid, left=timedelta(hours=2))
+    with test_client.application.app_context():
+        db.session.get(Reservation, rid).memory_gb = gb
+        db.session.commit()
+    login(test_client, "ada@us.es", "test1234")
+    html = test_client.get(f"/bookings/{rid}/change").get_data(as_text=True)
+    assert says in html and not_says not in html
+
+
 def test_a_running_notebook_changes_its_memory_from_the_page(test_client, monkeypatch):
     from splent_io.splent_feature_reservations import registry
 

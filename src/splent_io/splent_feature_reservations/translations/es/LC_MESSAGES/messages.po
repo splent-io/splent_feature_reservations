@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-25 18:33+0000\n"
+"POT-Creation-Date: 2026-11-25 18:51+0000\n"
 "PO-Revision-Date: 2026-11-13 14:08+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -329,7 +329,9 @@ msgstr "Un cuaderno se ejecuta en un solo equipo: %(gb)s GB como máximo."
 msgid ""
 "We cannot see what it is using right now, so it cannot have less memory "
 "yet. Try again in a minute."
-msgstr "No vemos qué está usando ahora mismo, así que todavía no puede tener menos memoria. Prueba dentro de un minuto."
+msgstr ""
+"No vemos qué está usando ahora mismo, así que todavía no puede tener "
+"menos memoria. Prueba dentro de un minuto."
 
 #: src/splent_io/splent_feature_reservations/services.py:227
 #, python-format
@@ -408,7 +410,9 @@ msgstr "El final tiene que ser posterior a ahora; para pararla ya, termínala."
 #: src/splent_io/splent_feature_reservations/services.py:627
 #, python-format
 msgid "%(where)s has only %(free)s GB free for it until then, not %(gb)s."
-msgstr "%(where)s solo tiene %(free)s GB libres para ella hasta entonces, no %(gb)s."
+msgstr ""
+"%(where)s solo tiene %(free)s GB libres para ella hasta entonces, no "
+"%(gb)s."
 
 #: src/splent_io/splent_feature_reservations/services.py:635
 msgid "Someone has booked that memory after it: it cannot last that long."
@@ -798,29 +802,29 @@ msgstr "Todo lo libre: hasta el %(when)s"
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:66
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:147
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:167
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:90
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:91
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:95
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:92
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:93
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:97
 msgid "Cancel booking"
 msgstr "Cancelar reserva"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:66
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:70
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:168
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:91
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:95
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:93
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:97
 msgid "End now"
 msgstr "Terminar ya"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:67
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:92
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:94
 #, python-format
 msgid "The booking on %(where)s ends now."
 msgstr "La reserva en %(where)s termina ahora."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:67
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:169
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:92
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:94
 #, python-format
 msgid "The booking on %(where)s (%(when)s) will be cancelled."
 msgstr "Se cancelará la reserva en %(where)s (%(when)s)."
@@ -938,7 +942,7 @@ msgid "It has started: only its end can change."
 msgstr "Ya ha empezado: solo puede cambiar su final."
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:145
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:83
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:85
 msgid "Save"
 msgstr "Guardar"
 
@@ -1020,27 +1024,32 @@ msgstr "En %(where)s puede tener hasta %(gb)s GB mientras dure."
 msgid "It is running, so the new memory applies within a minute."
 msgstr "Está en marcha, así que la memoria nueva se aplica en menos de un minuto."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:75
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:76
 msgid "It can have less once we see what it is using."
 msgstr "Podrá tener menos cuando veamos qué está usando."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:76
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:77
 msgid "It is using all it has, so it cannot have less now."
 msgstr "Está usando toda la que tiene, así que ahora no puede tener menos."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:77
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:78
 #, python-format
 msgid "It can go down to %(gb)s GB, for what it is using now."
 msgstr "Puede bajar hasta %(gb)s GB por lo que está usando ahora."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:80
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:79
+#, python-format
+msgid "It can go down to %(gb)s GB, the least a notebook has."
+msgstr "Puede bajar hasta %(gb)s GB, lo mínimo para un cuaderno."
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:82
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:11
 #: src/splent_io/splent_feature_reservations/templates/reservations/new.html:9
 #, python-format
 msgid "Over %(hours)s h or every machine: an administrator approves them."
 msgstr "Más de %(hours)s h o todos los equipos: las aprueba un administrador."
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:84
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:86
 msgid "Back"
 msgstr "Volver"
 

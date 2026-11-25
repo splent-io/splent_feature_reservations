@@ -72,9 +72,11 @@
         {% if room_gb is not none %}<li>{{ _('On %(where)s it can have up to %(gb)s GB until it ends.', where=where, gb=room_gb) }}</li>{% endif %}
         {% if started %}
         <li>{{ _('It is running, so the new memory applies within a minute.') }}
-        {%- if floor_gb is none %} {{ _('It can have less once we see what it is using.') }}
+        {%- if r.memory_gb <= code_min %}
+        {%- elif floor_gb is none %} {{ _('It can have less once we see what it is using.') }}
         {%- elif floor_gb >= r.memory_gb %} {{ _('It is using all it has, so it cannot have less now.') }}
-        {%- elif floor_gb %} {{ _('It can go down to %(gb)s GB, for what it is using now.', gb=floor_gb) }}{% endif %}</li>
+        {%- elif floor_gb > code_min %} {{ _('It can go down to %(gb)s GB, for what it is using now.', gb=floor_gb) }}
+        {%- else %} {{ _('It can go down to %(gb)s GB, the least a notebook has.', gb=code_min) }}{% endif %}</li>
         {% endif %}
         {% endif %}
         {% if approval == 'long' %}<li>{{ _('Over %(hours)s h or every machine: an administrator approves them.', hours=max_auto) }}</li>{% endif %}

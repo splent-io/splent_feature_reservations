@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-25 18:33+0000\n"
+"POT-Creation-Date: 2026-11-25 18:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -780,29 +780,29 @@ msgstr ""
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:66
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:147
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:167
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:90
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:91
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:95
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:92
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:93
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:97
 msgid "Cancel booking"
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:66
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:70
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:168
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:91
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:95
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:93
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:97
 msgid "End now"
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:67
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:92
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:94
 #, python-format
 msgid "The booking on %(where)s ends now."
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/_table.html:67
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:169
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:92
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:94
 #, python-format
 msgid "The booking on %(where)s (%(when)s) will be cancelled."
 msgstr ""
@@ -918,7 +918,7 @@ msgid "It has started: only its end can change."
 msgstr ""
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/calendar.html:145
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:83
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:85
 msgid "Save"
 msgstr ""
 
@@ -994,27 +994,32 @@ msgstr ""
 msgid "It is running, so the new memory applies within a minute."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:75
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:76
 msgid "It can have less once we see what it is using."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:76
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:77
 msgid "It is using all it has, so it cannot have less now."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:77
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:78
 #, python-format
 msgid "It can go down to %(gb)s GB, for what it is using now."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:80
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:79
+#, python-format
+msgid "It can go down to %(gb)s GB, the least a notebook has."
+msgstr ""
+
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:82
 #: src/splent_io/splent_feature_reservations/templates/reservations/help.html:11
 #: src/splent_io/splent_feature_reservations/templates/reservations/new.html:9
 #, python-format
 msgid "Over %(hours)s h or every machine: an administrator approves them."
 msgstr ""
 
-#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:84
+#: src/splent_io/splent_feature_reservations/templates/reservations/change.html:86
 msgid "Back"
 msgstr ""
 
