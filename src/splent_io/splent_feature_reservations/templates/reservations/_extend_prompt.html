@@ -66,7 +66,9 @@
       })
       .then(function (data) {
         var r = data && data.reservation;
-        if (r && r.options.length && !said(r.key)) show(r);
+        // Not on the page that changes that booking: the pop-up would cover
+        // the form its own link leads to, and its link would lead to it again.
+        if (r && r.options.length && !said(r.key) && location.pathname !== r.change) show(r);
       })
       .catch(function () {});
   }
@@ -76,6 +78,10 @@
   box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
   box.addEventListener("close", remember);
   form.addEventListener("submit", remember);
+  // «Until whatever time you want…» answers it too: the page it leads to
+  // says how long, and the pop-up is not asked again about the same end
+  // (it showed again there, over the form, and its link led back to it).
+  other.addEventListener("click", remember);
 
   check();
   setInterval(check, 60000);
