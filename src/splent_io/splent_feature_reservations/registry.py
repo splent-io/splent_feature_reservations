@@ -24,6 +24,10 @@
   None)``, the least memory a running booking can be given now without
   breaking what it runs, or ``(None, why not)`` when that cannot be known
   now. Without one, a running booking can be given any size.
+- ``register_model_nodes(func)``: ``func(name)`` returns ``(machines, why)``:
+  the machines (numbers) that can serve that model, and why the others
+  cannot; ``(None, "")`` when it cannot be told now (any machine then). A
+  model booking goes only where every one of them says it can be served.
 """
 
 _suggestions = []
@@ -34,6 +38,7 @@ _start_times = []
 _estimators = []
 _preferences = []
 _floors = []
+_model_nodes = []
 
 
 def _add(registry, func):
@@ -71,6 +76,31 @@ def register_node_preference(func):
 
 def register_memory_floor(func):
     _add(_floors, func)
+
+
+def register_model_nodes(func):
+    _add(_model_nodes, func)
+
+
+def model_nodes(name):
+    """The machines that can serve model ``name``: ``(a set, why the
+    rest cannot)``, or ``(None, "")`` when nothing says (any machine). One
+    that fails says nothing: a booking is never refused because of it."""
+    allowed, why = None, ""
+    for func in _model_nodes:
+        try:
+            nodes, reason = func(name)
+        except Exception:
+            from flask import current_app
+
+            current_app.logger.exception("a model's machines could not be told")
+            continue
+        if nodes is None:
+            continue
+        nodes = {int(n) for n in nodes}
+        allowed = nodes if allowed is None else allowed & nodes
+        why = why or str(reason or "")
+    return allowed, why
 
 
 def memory_floor(reservation):

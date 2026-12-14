@@ -27,6 +27,7 @@ from splent_io.splent_feature_reservations.registry import (
     normalize_model,
     resolve_model,
     resolves_models,
+    model_nodes,
     preferred_nodes,
 )
 from splent_io.splent_feature_reservations.repositories import ReservationRepository
@@ -229,6 +230,13 @@ def _memory_errors(r, gb, started) -> list[str]:
                 )
             ]
     return []
+
+
+def _only(free, allowed):
+    """The free memory of the machines ``allowed`` (all, when None)."""
+    if allowed is None:
+        return free
+    return {n: gb for n, gb in free.items() if n in allowed}
 
 
 def _fit(share, needed, free, prefer=()) -> tuple[list[int], list[str]]:
@@ -512,14 +520,27 @@ class ReservationService(BaseService):
         if errors:
             return None, errors
 
+        # Only where the model can be served (a runtime there knows it).
+        allowed = None
+        if mode == MODE_MODEL:
+            allowed, why = model_nodes(model)
+            if allowed is not None and len(allowed) < needed:
+                return None, [
+                    _("No machine can serve this model now: %(why)s", why=why)
+                    if why
+                    else _("Not enough machines can serve this model now.")
+                ]
         # What it holds on each machine: a model split over two holds half
         # on each.
         share = math.ceil(memory_gb / needed)
         nodes, errors = _fit(
-            share, needed, self.free_gb(start, end), preferred_nodes(user)
+            share,
+            needed,
+            _only(self.free_gb(start, end), allowed),
+            preferred_nodes(user),
         )
         if errors:
-            slot = self.next_free(memory_gb, mode, start, end)
+            slot = self.next_free(memory_gb, mode, start, end, nodes=allowed)
             if slot is not None:
                 errors.append(
                     _(
@@ -636,7 +657,10 @@ class ReservationService(BaseService):
                         "last that long."
                     )
                 return "refused", r, [why]
-            nodes, errors = _fit(share, len(r.node_list), free, preferred_nodes(r.user))
+            allowed = model_nodes(r.model)[0] if r.mode == MODE_MODEL else None
+            nodes, errors = _fit(
+                share, len(r.node_list), _only(free, allowed), preferred_nodes(r.user)
+            )
             if errors:
                 return "refused", r, errors
         status = r.status
@@ -702,11 +726,12 @@ class ReservationService(BaseService):
                 return s
         return None
 
-    def next_free(self, memory_gb, mode, start, end, exclude_id=None):
+    def next_free(self, memory_gb, mode, start, end, exclude_id=None, nodes=None):
         """The first time from ``start`` on when something as long as
         [start, end) and holding ``memory_gb`` fits, within the horizon:
-        (start, end, machines) or None. Room only grows when a booking
-        ends, so those ends are the only starts worth trying."""
+        (start, end, machines) or None; on the machines ``nodes`` only, when
+        given. Room only grows when a booking ends, so those ends are the
+        only starts worth trying."""
         whole = node_memory_gb()
         if not memory_gb or memory_gb < 1 or end <= start:
             return None
@@ -728,9 +753,9 @@ class ReservationService(BaseService):
                 break
             e = s + length
             free = {n: whole - peak_gb(bookings, n, s, e) for n in range(1, count + 1)}
-            nodes, errors = _fit(share, needed, free)
+            found, errors = _fit(share, needed, _only(free, nodes))
             if not errors:
-                return s, e, nodes
+                return s, e, found
         return None
 
     # -- extending -------------------------------------------------------

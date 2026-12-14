@@ -1154,6 +1154,86 @@ def test_the_floor_takes_the_highest_and_none_without_any(app, floor, monkeypatc
     assert registry.memory_floor(r) == (20, None)
 
 
+# -- where a model can be served -------------------------------------------
+
+
+@pytest.fixture
+def servable(monkeypatch):
+    """The machines a model can be served on, as a feature would say."""
+    from splent_io.splent_feature_reservations import registry
+
+    said = {}
+    monkeypatch.setattr(
+        registry, "_model_nodes", [lambda name: said.get(name, (None, ""))]
+    )
+    return said
+
+
+def test_a_model_goes_only_where_it_can_be_served(app, servable):
+    servable["openai/gpt-oss-20b"] = ({2}, "")
+    r = ok(book(user(), at(17, 10), at(17, 12), gb=40))
+    assert r.node_list == [2]
+
+
+def test_a_model_no_machine_can_serve_is_refused_saying_why(app, servable):
+    servable["openai/gpt-oss-20b"] = (
+        set(),
+        "llama.cpp b12375 does not know the pre-tokenizer 'qwen4'",
+    )
+    refused(book(user(), at(17, 10), at(17, 12), gb=40), "pre-tokenizer 'qwen4'")
+
+
+def test_a_model_for_two_machines_needs_both_able(app, servable):
+    servable["openai/gpt-oss-20b"] = ({1}, "")
+    refused(book(user(), at(17, 10), at(17, 12), gb=150), "No hay máquinas suficientes")
+
+
+def test_where_a_model_goes_when_it_cannot_be_told(app, servable):
+    # Nothing said (an older agent, the Hub down): any machine.
+    r = ok(book(user(), at(17, 10), at(17, 12), gb=40))
+    assert r.node_list in ([1], [2])
+
+
+def test_a_notebook_goes_anywhere(app, servable):
+    servable["openai/gpt-oss-20b"] = (set(), "nobody")
+    ok(book(user(), at(17, 10), at(17, 12), gb=40, mode="code"))
+
+
+def test_the_next_slot_offered_is_where_the_model_can_be_served(app, servable):
+    servable["openai/gpt-oss-20b"] = ({1}, "")
+    ok(book(user("bea@us.es"), at(17, 10), at(17, 12), gb=100))
+    errors = refused(book(user(), at(17, 10), at(17, 12), gb=40), "Ningún equipo tiene")
+    assert any("Siguiente hueco libre" in e and "Spark 1" in e for e in errors), errors
+
+
+def test_a_booking_moved_stays_where_its_model_can_be_served(app, servable):
+    ada = user()
+    r = ok(book(ada, at(17, 10), at(17, 12), gb=40))
+    servable["openai/gpt-oss-20b"] = ({r.node_list[0]}, "")
+    other = 3 - r.node_list[0]
+    # Its machine full then: it cannot go to the other one.
+    bea = ok(book(user("bea@us.es"), at(18, 10), at(18, 12), gb=100, mode="code"))
+    assert bea.node_list == r.node_list
+    outcome, moved, _errors = ReservationService().reschedule(
+        r.id, ada, at(18, 10), at(18, 12)
+    )
+    assert outcome == "refused" and other not in moved.node_list
+
+
+def test_a_failing_check_refuses_nothing(app, monkeypatch):
+    from splent_io.splent_feature_reservations import registry
+
+    def broken(name):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(registry, "_model_nodes", [broken, lambda n: ({1, 2}, "")])
+    assert registry.model_nodes("acme/m") == ({1, 2}, "")
+    monkeypatch.setattr(
+        registry, "_model_nodes", [lambda n: ({1, 2}, ""), lambda n: ({2}, "why")]
+    )
+    assert registry.model_nodes("acme/m") == ({2}, "why")
+
+
 # -- what the form shows while the times are chosen -------------------------
 
 
