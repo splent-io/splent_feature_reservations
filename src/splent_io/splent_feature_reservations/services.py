@@ -7,6 +7,7 @@ from flask import current_app
 from flask_babel import gettext as _
 from flask_babel import ngettext
 from splent_framework.db import db
+from splent_framework.locks import lock
 from splent_framework.roles import ADMIN_ROLES
 from splent_framework.services.BaseService import BaseService
 
@@ -32,6 +33,9 @@ from splent_io.splent_feature_reservations.registry import (
 )
 from splent_io.splent_feature_reservations.repositories import ReservationRepository
 
+#: Whoever looks for room and then takes it holds this meanwhile, so that two
+#: people who ask at once are not both given the last of the memory.
+SLOTS = "reservations"
 #: People get one of these colours in the calendar, by account number.
 COLOURS = 8
 #: Half an hour, so that trying a model out does not take a whole hour.
@@ -563,12 +567,20 @@ class ReservationService(BaseService):
         return r, []
 
     def book(self, user, model, memory_gb, mode, start, end, note=""):
-        r, errors = self.propose(user, model, memory_gb, mode, start, end)
+        """Take a slot. Returns (the Reservation, []) or (None, [reasons])."""
+        asked = (user, model, memory_gb, mode, start, end)
+        # Once before the lock: asking about a model can take seconds, and
+        # nobody else has to wait for that. What it answers is remembered.
+        errors = self.propose(*asked)[1]
         if errors:
             return None, errors
-        r.note = (note or "").strip()[:500]
-        db.session.add(r)
-        db.session.commit()
+        with lock(SLOTS):
+            r, errors = self.propose(*asked)
+            if errors:
+                return None, errors
+            r.note = (note or "").strip()[:500]
+            db.session.add(r)
+            db.session.commit()
         if r.status == PENDING:
             _announce_pending(r)
         return r, []
@@ -606,6 +618,16 @@ class ReservationService(BaseService):
         where it fits when they do not. Returns ("moved" | "missing" |
         "gone" | "refused", reservation, [reasons]) or raises
         PermissionError for someone else's booking."""
+        r = self.get(reservation_id)
+        waited = r is not None and r.status == PENDING
+        outcome, r, errors = self._move(reservation_id, user, start, end, memory_gb)
+        if outcome == "moved" and r.status == PENDING and not waited:
+            _announce_pending(r)
+        return outcome, r, errors
+
+    @lock(SLOTS)
+    def _move(self, reservation_id, user, start, end, memory_gb):
+        """``reschedule``, without telling anybody."""
         r = db.session.get(Reservation, reservation_id)
         if r is None:
             return "missing", None, []
@@ -685,14 +707,11 @@ class ReservationService(BaseService):
         r.start, r.end = start, end
         r.memory_gb = gb
         r.nodes = ",".join(str(n) for n in nodes)
-        waiting = status == PENDING and r.status != PENDING
         if status != r.status:
             r.status = status
             r.decided_at = None
             r.decided_by_id = None
         db.session.commit()
-        if waiting:
-            _announce_pending(r)
         return "moved", r, []
 
     def get(self, reservation_id):
@@ -796,6 +815,7 @@ class ReservationService(BaseService):
             options.append(step)
         return options
 
+    @lock(SLOTS)
     def extend(self, reservation_id, user, minutes):
         """Push the end of a booking ``minutes`` later. Returns ("extended" |
         "missing" | "gone" | "taken", reservation) or raises PermissionError
