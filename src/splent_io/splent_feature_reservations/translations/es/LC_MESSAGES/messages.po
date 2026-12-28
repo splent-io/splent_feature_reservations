@@ -848,7 +848,7 @@ msgid "Book again"
 msgstr "Volver a reservar"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:11
-msgid "Pending"
+msgid "Pending bookings"
 msgstr "Pendientes"
 
 #: src/splent_io/splent_feature_reservations/templates/reservations/admin_pending.html:15

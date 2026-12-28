@@ -8,7 +8,7 @@
 </div>
 
 {% if approval != 'never' or pending %}
-<h2 class="h5 mb-3">{{ _('Pending') }} <span class="badge bg-secondary">{{ pending|length }}</span></h2>
+<h2 class="h5 mb-3">{{ _('Pending bookings') }} <span class="badge bg-secondary">{{ pending|length }}</span></h2>
 {% if pending %}
 <div class="table-responsive mb-5">
 <table class="table table-hover align-middle table-cards">
