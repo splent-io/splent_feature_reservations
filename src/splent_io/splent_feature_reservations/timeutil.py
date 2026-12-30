@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from flask import current_app
 from flask_babel import gettext
+from splent_framework.dates import utcnow as now  # noqa: F401
 
 
 def N_(message: str) -> str:
@@ -61,10 +62,6 @@ FIELD_FORMAT = "%Y-%m-%dT%H:%M"
 
 def zone() -> ZoneInfo:
     return ZoneInfo(current_app.config.get("RESERVATIONS_TIMEZONE", "Europe/Madrid"))
-
-
-def now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def to_utc(local: datetime) -> datetime:
