@@ -48,6 +48,7 @@ from splent_io.splent_feature_reservations.services import (
     code_min_gb,
     code_sizes,
     is_admin,
+    may_change,
     node_memory_gb,
     node_names,
     nodes_label,
@@ -351,7 +352,7 @@ def change(reservation_id):
     r = reservations.get(reservation_id)
     if r is None:
         abort(404)
-    if r.user_id != current_user.id and not is_admin(current_user):
+    if not may_change(r, current_user):
         abort(403)
     back = _safe_path(
         request.form.get("back") or request.args.get("back"),
@@ -424,7 +425,7 @@ def _change_url_global(r, back=None):
     if (
         r is None
         or not current_user.is_authenticated
-        or (r.user_id != current_user.id and not is_admin(current_user))
+        or not may_change(r, current_user)
         or not r.is_live
         or r.end <= timeutil.now()
     ):

@@ -180,6 +180,12 @@ def is_admin(user) -> bool:
     return bool(user and user.is_authenticated and user.has_role(*ADMIN_ROLES))
 
 
+def may_change(r, user) -> bool:
+    """Whether booking ``r`` is ``user``'s to change: theirs, or anybody's
+    for an administrator."""
+    return r.user_id == user.id or is_admin(user)
+
+
 def _cfg(name, default):
     return int(current_app.config.get(name, default))
 
@@ -589,10 +595,10 @@ class ReservationService(BaseService):
         """Cancel a booking, or end it now if it has started. Returns
         ("cancelled" | "ended" | "gone", reservation) or raises
         PermissionError for someone else's booking."""
-        r = db.session.get(Reservation, reservation_id)
+        r = self.get(reservation_id)
         if r is None:
             return "missing", None
-        if r.user_id != user.id and not is_admin(user):
+        if not may_change(r, user):
             raise PermissionError
         t = timeutil.now()
         if r.status not in LIVE or r.end <= t:
@@ -628,10 +634,10 @@ class ReservationService(BaseService):
     @lock(SLOTS)
     def _move(self, reservation_id, user, start, end, memory_gb):
         """``reschedule``, without telling anybody."""
-        r = db.session.get(Reservation, reservation_id)
+        r = self.get(reservation_id)
         if r is None:
             return "missing", None, []
-        if r.user_id != user.id and not is_admin(user):
+        if not may_change(r, user):
             raise PermissionError
         t = timeutil.now()
         if r.status not in LIVE or r.end <= t:
@@ -715,7 +721,7 @@ class ReservationService(BaseService):
         return "moved", r, []
 
     def get(self, reservation_id):
-        return db.session.get(Reservation, reservation_id)
+        return self.repository.get_by_id(reservation_id)
 
     def room_for(self, r) -> int:
         """The most memory ``r`` can hold on each of its machines until it
@@ -820,10 +826,10 @@ class ReservationService(BaseService):
         """Push the end of a booking ``minutes`` later. Returns ("extended" |
         "missing" | "gone" | "taken", reservation) or raises PermissionError
         for someone else's booking."""
-        r = db.session.get(Reservation, reservation_id)
+        r = self.get(reservation_id)
         if r is None:
             return "missing", None
-        if r.user_id != user.id and not is_admin(user):
+        if not may_change(r, user):
             raise PermissionError
         if r.status not in LIVE or r.end <= timeutil.now():
             return "gone", r
@@ -856,7 +862,7 @@ class ReservationService(BaseService):
         return None, []
 
     def approve(self, reservation_id, admin):
-        r = db.session.get(Reservation, reservation_id)
+        r = self.get(reservation_id)
         if r is None or r.status != PENDING:
             return None
         r.status = CONFIRMED
@@ -867,7 +873,7 @@ class ReservationService(BaseService):
         return r
 
     def reject(self, reservation_id, admin):
-        r = db.session.get(Reservation, reservation_id)
+        r = self.get(reservation_id)
         if r is None or r.status != PENDING:
             return None
         r.status = REJECTED
